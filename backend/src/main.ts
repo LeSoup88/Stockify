@@ -10,4 +10,5 @@ async function bootstrap() {
   const app = setupApp(await NestFactory.create(AppModule));
   await app.listen(process.env.PORT ?? 3000);
 }
-await bootstrap();
+// Jangan di-await: Vercel mencegat listen() sehingga await tidak pernah selesai dan server macet.
+void bootstrap();
