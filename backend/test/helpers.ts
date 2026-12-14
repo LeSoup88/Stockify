@@ -57,3 +57,12 @@ export async function kosMelati(app: INestApplication, ...names: string[]) {
 export type Person = Awaited<ReturnType<typeof kosMelati>>['people'][number];
 
 export const TELUR = { name: 'Telur', categoryId: 4, iconKey: 'egg', isPersonal: false };
+
+/** Isi `POST /purchases`: dibayar `payer`, dibagi ke `participants`. */
+export const struk = (payer: Person, participants: Person[], lines: object[], purchasedAt = new Date()) => ({
+  id: randomUUID(),
+  purchasedAt: purchasedAt.toISOString(),
+  payerId: payer.id,
+  participantIds: participants.map(({ id }) => id),
+  lines,
+});

@@ -65,3 +65,24 @@ export async function updateItem(
   await followStatus(tx, userId, item.status, updated);
   return updated;
 }
+
+/**
+ * Setelah barang dibeli (B16). `bought` hanya dipakai untuk barang yang dilacak.
+ * Entri diurus di sini juga, karena status yang tetap tidak memicu `followStatus`.
+ */
+export async function restock(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  item: Item,
+  bought: number,
+) {
+  const { status } = await updateItem(
+    tx,
+    userId,
+    item,
+    item.quantity === null ? { status: 'aman' } : { quantity: item.quantity + bought },
+  );
+  const where = { itemId: item.id };
+  if (status === 'aman') await tx.shoppingListEntry.deleteMany({ where });
+  else await tx.shoppingListEntry.updateMany({ where, data: { claimedBy: null } });
+}

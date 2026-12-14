@@ -5,6 +5,7 @@ import { HealthModule } from './health/health.module.js';
 import { HouseholdsModule } from './households/households.module.js';
 import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { PurchasesModule } from './purchases/purchases.module.js';
 import { ShoppingListModule } from './shopping-list/shopping-list.module.js';
 
 @Module({
@@ -15,6 +16,7 @@ import { ShoppingListModule } from './shopping-list/shopping-list.module.js';
     HouseholdsModule,
     ItemsModule,
     ShoppingListModule,
+    PurchasesModule,
     HealthModule,
   ],
 })
