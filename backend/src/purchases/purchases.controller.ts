@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
 import { CreatePurchaseDto, PurchasePageDto } from './dto.js';
@@ -22,5 +32,11 @@ export class PurchasesController {
   @Get(':id')
   get(@Membership() member: HouseholdMember, @Param('id') id: string) {
     return this.purchases.get(member, id);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@Membership() member: HouseholdMember, @Param('id') id: string) {
+    await this.purchases.remove(member, id);
   }
 }

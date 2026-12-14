@@ -8,7 +8,7 @@ import { validationError } from '../common/validation.js';
 import type { HouseholdMember, Item, Prisma } from '../generated/prisma/client.js';
 import { MAX_QUANTITY } from '../items/dto.js';
 import { itemNotFound, visibleItems } from '../items/items.service.js';
-import { restock } from '../items/stock.js';
+import { restock, unstock } from '../items/stock.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreatePurchaseDto, PurchaseLineDto } from './dto.js';
 import {
@@ -74,6 +74,20 @@ function quantityError(item: Item | null, quantity: number | undefined) {
   if (item.quantity + quantity > MAX_QUANTITY) return `Stok maksimal ${MAX_QUANTITY}.`;
 }
 
+/** B18 dan B19. null = boleh dihapus. */
+function deleteError(purchase: PurchaseRow, userId: string, members: HouseholdMember[]) {
+  const { payerId, createdBy, shares } = purchase;
+  const isOwner = members.some((m) => m.userId === userId && m.role === 'owner');
+  if (!isOwner && userId !== payerId && userId !== createdBy) {
+    return new AppError(403, 'FORBIDDEN', 'Hanya pencatat, pembayar, atau owner yang bisa menghapus pembelian ini.');
+  }
+  const active = new Set(members.map((m) => m.userId));
+  if (![payerId, ...shares.map((share) => share.userId)].every((id) => active.has(id))) {
+    return new AppError(409, 'PURCHASE_HAS_FORMER_MEMBER', 'Pembelian ini tidak bisa dihapus karena melibatkan mantan anggota.');
+  }
+  return null;
+}
+
 @Injectable()
 export class PurchasesService {
   constructor(private readonly prisma: PrismaService) {}
@@ -109,15 +123,40 @@ export class PurchasesService {
     };
   }
 
-  async get(member: HouseholdMember, id: string) {
+  private async find(db: Prisma.TransactionClient, member: HouseholdMember, id: string) {
     const purchase = isUUID(id)
-      ? await this.prisma.purchase.findFirst({
+      ? await db.purchase.findFirst({
           where: { id, ...visiblePurchases(member) },
           include: purchaseDetails,
         })
       : null;
     if (!purchase) throw purchaseNotFound();
-    return purchaseView(purchase, member.userId);
+    return purchase;
+  }
+
+  async get(member: HouseholdMember, id: string) {
+    const purchase = await this.find(this.prisma, member, id);
+    const members = await this.activeMembers(this.prisma, member);
+    const error = deleteError(purchase, member.userId, members);
+    return {
+      ...purchaseView(purchase, member.userId),
+      canDelete: error === null,
+      // Yang memang tidak berhak menghapus tidak perlu alasan.
+      deleteBlockedReason: error && error.code !== 'FORBIDDEN' ? error.message : null,
+    };
+  }
+
+  remove(member: HouseholdMember, id: string) {
+    return inHousehold(this.prisma, member.householdId, async (tx) => {
+      const members = await this.activeMembers(tx, member);
+      const purchase = await this.find(tx, member, id);
+      const error = deleteError(purchase, member.userId, members);
+      if (error) throw error;
+      for (const { item, quantity } of purchase.items) {
+        if (item && quantity !== null) await unstock(tx, member.userId, item, quantity);
+      }
+      await tx.purchase.delete({ where: { id } });
+    });
   }
 
   async create(member: HouseholdMember, dto: CreatePurchaseDto) {

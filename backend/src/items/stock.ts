@@ -86,3 +86,14 @@ export async function restock(
   if (status === 'aman') await tx.shoppingListEntry.deleteMany({ where });
   else await tx.shoppingListEntry.updateMany({ where, data: { claimedBy: null } });
 }
+
+/** Saat pembelian dihapus (B20). Barang yang kini tidak dilacak tidak berubah. */
+export async function unstock(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  item: Item,
+  bought: number,
+) {
+  if (item.quantity === null) return;
+  await updateItem(tx, userId, item, { quantity: Math.max(0, item.quantity - bought) });
+}

@@ -28,6 +28,7 @@ describe('pembelian', () => {
   const telur = (who: Person, quantity: number) => addItem(who, { quantity, unit: 'butir', lowThreshold: 2 });
   const item = (id: string) => db.item.findUniqueOrThrow({ where: { id } });
   const entries = (itemId: string) => db.shoppingListEntry.findMany({ where: { itemId } });
+  const remove = (who: Person, id: string) => who.send('delete', `/purchases/${id}`);
   const amounts = ({ shares }: Purchase) => Object.fromEntries(shares.map((s) => [s.userId, s.amount]));
 
   it('S1: galon Rp10.000 untuk bertiga, tercatat lengkap', async () => {
@@ -269,6 +270,73 @@ describe('pembelian', () => {
     expect((await history(ani)).purchases).toEqual([]);
   });
 
+  it('T12: stok dikurangi saat pembelian dihapus, paling sedikit 0', async () => {
+    const { people: [ani, budi] } = await kosMelati(app, 'Ani', 'Budi');
+    const itemId = await telur(ani, 2);
+    const { id } = await bought(ani, struk(ani, [ani, budi], [{ itemId, price: 28_000, quantity: 10 }]));
+    for (let i = 0; i < 5; i++) await budi.send('post', `/items/${itemId}/use`).expect(200);
+    expect(await item(itemId)).toMatchObject({ quantity: 7, status: 'aman' });
+    await remove(ani, id).expect(204);
+    expect(await item(itemId)).toMatchObject({ quantity: 0, status: 'habis' });
+    expect(await entries(itemId)).toHaveLength(1);
+    expect(await db.purchaseShare.count({ where: { purchaseId: id } })).toBe(0);
+    expect((await remove(ani, id).expect(404)).body.code).toBe('PURCHASE_NOT_FOUND');
+  });
+
+  it('T13: barang yang tidak dilacak, sekarang atau saat dibeli, tidak berubah', async () => {
+    const { people: [ani] } = await kosMelati(app, 'Ani');
+    const sabun = await addItem(ani, { name: 'Sabun Cair', status: 'habis' });
+    const itemId = await telur(ani, 0);
+    const first = await bought(ani, struk(ani, [ani], [{ itemId: sabun, price: 12_000 }]));
+    const second = await bought(ani, struk(ani, [ani], [{ itemId, price: 28_000, quantity: 10 }]));
+    await ani.send('patch', `/items/${sabun}`, { quantity: 3, unit: 'botol', lowThreshold: 1 }).expect(200);
+    await ani.send('patch', `/items/${itemId}`, { quantity: null, unit: null, lowThreshold: null }).expect(200);
+    await remove(ani, first.id).expect(204);
+    await remove(ani, second.id).expect(204);
+    expect(await item(sabun)).toMatchObject({ quantity: 3, status: 'aman' });
+    expect(await item(itemId)).toMatchObject({ quantity: null, status: 'aman' });
+  });
+
+  it('menghapus pembelian yang sama bersamaan hanya mengurangi stok sekali', async () => {
+    const { people: [ani, budi] } = await kosMelati(app, 'Ani', 'Budi');
+    const itemId = await telur(ani, 20);
+    const { id } = await bought(budi, struk(budi, [ani, budi], [{ itemId, price: 1000, quantity: 10 }]));
+    const results = await Promise.all([remove(ani, id), remove(budi, id), remove(ani, id)]);
+    expect(results.map((r) => r.status).sort((a, b) => a - b)).toEqual([204, 404, 404]);
+    expect(await item(itemId)).toMatchObject({ quantity: 20 });
+  });
+
+  it('H6: hanya pencatat, pembayar, dan owner yang bisa menghapus', async () => {
+    const { people: [ani, budi, citra, dedi] } = await kosMelati(app, 'Ani', 'Budi', 'Citra', 'Dedi');
+    const add = () => bought(budi, struk(dedi, [ani, budi, citra], [{ name: 'Galon', price: 10_000 }]));
+    const { id } = await add();
+    expect((await remove(citra, id).expect(403)).body.code).toBe('FORBIDDEN');
+    expect((await detail(citra, id).expect(200)).body).toMatchObject({ canDelete: false, deleteBlockedReason: null });
+    for (const who of [ani, budi, dedi]) {
+      const purchase = await add();
+      expect((await detail(who, purchase.id).expect(200)).body).toMatchObject({ canDelete: true, deleteBlockedReason: null });
+      await remove(who, purchase.id).expect(204);
+    }
+    // Owner pun tidak tahu ada struk yang isinya hanya barang pribadi orang lain.
+    const itemId = await addItem(budi, { name: 'Obat', isPersonal: true, status: 'habis' });
+    const secret = await bought(budi, struk(budi, [], [{ itemId, price: 1000 }]));
+    expect((await remove(ani, secret.id).expect(404)).body.code).toBe('PURCHASE_NOT_FOUND');
+  });
+
+  it('B19: tidak bisa dihapus jika pembayar atau penanggungnya mantan anggota', async () => {
+    const { people: [ani, budi, citra] } = await kosMelati(app, 'Ani', 'Budi', 'Citra');
+    const add = (payer: Person, ...people: Person[]) => bought(ani, struk(payer, people, [{ name: 'Galon', price: 9000 }]));
+    const blocked = [await add(ani, ani, citra), await add(citra, ani, budi)];
+    const free = await add(ani, ani, budi);
+    await db.householdMember.updateMany({ where: { userId: citra.id }, data: { leftAt: new Date() } });
+    for (const { id } of blocked) {
+      expect((await remove(ani, id).expect(409)).body.code).toBe('PURCHASE_HAS_FORMER_MEMBER');
+      expect((await detail(ani, id).expect(200)).body).toMatchObject({ canDelete: false, deleteBlockedReason: expect.stringContaining('mantan anggota') });
+    }
+    expect((await detail(budi, blocked[0].id).expect(200)).body.deleteBlockedReason).toBeNull();
+    await remove(ani, free.id).expect(204);
+  });
+
   it('H1: household lain tidak ditemukan, dan strukku tidak terbuka lewat household orang lain', async () => {
     const { houseId, people: [ani] } = await kosMelati(app, 'Ani');
     const { people: [luar] } = await kosMelati(app, 'Luar');
@@ -277,12 +345,14 @@ describe('pembelian', () => {
     for (const res of [
       await http(app).get(path).set(bearer(luar.token)),
       await http(app).get(`${path}/${id}`).set(bearer(luar.token)),
+      await http(app).delete(`${path}/${id}`).set(bearer(luar.token)),
       await http(app).post(path).set(bearer(luar.token)).send(struk(luar, [luar], [{ name: 'x', price: 1 }])),
     ]) {
       expect([res.status, res.body.code]).toEqual([404, 'HOUSEHOLD_NOT_FOUND']);
     }
     for (const other of [id, randomUUID(), 'bukan-uuid']) {
       expect((await detail(luar, other).expect(404)).body.code).toBe('PURCHASE_NOT_FOUND');
+      expect((await remove(luar, other).expect(404)).body.code).toBe('PURCHASE_NOT_FOUND');
     }
   });
 
