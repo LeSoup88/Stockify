@@ -61,7 +61,10 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
      * Aksi pada data yang sedang tampil. [request] memakai jawaban server untuk memperbarui layar.
      * Jika server menolak, datanya mungkin sudah diubah orang lain, jadi dimuat ulang.
      */
-    protected fun act(request: suspend (householdId: String) -> Unit) = submit {
+    protected fun act(
+        vararg checks: Pair<String, String?>,
+        request: suspend (householdId: String) -> Unit,
+    ) = submit(*checks) {
         try {
             request(account.householdId())
             // Pemuatan yang dimulai sebelum aksi ini selesai bisa membawa data lama.

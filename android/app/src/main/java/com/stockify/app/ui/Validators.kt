@@ -32,6 +32,7 @@ fun householdNameError(name: String) =
 
 fun requiredError(value: String) = "Wajib diisi.".takeIf { value.isEmpty() }
 
+/** Juga untuk entri bebas di Shopping List. */
 fun itemNameError(name: String) =
     "Nama barang harus 1–60 karakter.".takeIf { name.trim().length !in 1..60 }
 

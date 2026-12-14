@@ -90,6 +90,18 @@ interface StockifyApi {
 
     @POST("households/{h}/shopping-list")
     suspend fun createEntry(@Path("h") householdId: String, @Body body: CreateEntryRequest): ShoppingEntry
+
+    @GET("households/{h}/shopping-list")
+    suspend fun shoppingList(@Path("h") householdId: String): List<ShoppingEntry>
+
+    @DELETE("households/{h}/shopping-list/{id}")
+    suspend fun deleteEntry(@Path("h") householdId: String, @Path("id") id: String)
+
+    @POST("households/{h}/shopping-list/{id}/claim")
+    suspend fun claimEntry(@Path("h") householdId: String, @Path("id") id: String): ShoppingEntry
+
+    @DELETE("households/{h}/shopping-list/{id}/claim")
+    suspend fun unclaimEntry(@Path("h") householdId: String, @Path("id") id: String): ShoppingEntry
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {

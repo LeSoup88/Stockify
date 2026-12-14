@@ -18,11 +18,16 @@ import com.stockify.app.ui.household.ManageHouseholdScreen
 import com.stockify.app.ui.profile.AvatarScreen
 import com.stockify.app.ui.profile.PasswordScreen
 import com.stockify.app.ui.profile.ProfileScreen
+import com.stockify.app.ui.shopping.AddMenu
+import com.stockify.app.ui.shopping.ShoppingScreen
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
@@ -86,6 +91,10 @@ fun AppNavigation() {
         { message -> scope.launch { snackbar.showSnackbar(message) } }
     }
 
+    // Menu Tambah (N1), dan permintaannya agar C1 menaruh kursor di field tambah.
+    var addMenuOpen by rememberSaveable { mutableStateOf(false) }
+    var focusAddEntry by rememberSaveable { mutableStateOf(false) }
+
     // Setelah proses dimatikan sistem, layar dipulihkan tanpa lewat Gate, jadi dimuat di sini.
     LaunchedEffect(loggedIn) {
         val restored = navController.currentDestination?.route != Routes.GATE
@@ -108,7 +117,7 @@ fun AppNavigation() {
                     current = route.orEmpty(),
                     solo = (me?.activeHousehold?.memberCount ?: 1) <= 1,
                     onSelect = { tab -> navController.openTab(tab) },
-                    onAdd = { navController.navigate(Routes.ADD_ITEM) },
+                    onAdd = { addMenuOpen = true },
                 )
             }
         },
@@ -143,7 +152,11 @@ fun AppNavigation() {
                     ItemFormScreen(entry.arguments?.getString("id"), onBack = { navController.popBackStack() })
                 }
                 composable(Tab.SHOPPING.route) {
-                    ComingSoonScreen("Belanja", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_shopping_cart)
+                    ShoppingScreen(
+                        focusAdd = focusAddEntry,
+                        onFocused = { focusAddEntry = false },
+                        onRemoved = { navController.restartAt(Routes.GATE) },
+                    )
                 }
                 composable(Tab.BALANCE.route) {
                     ComingSoonScreen("Saldo", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_wallet)
@@ -195,6 +208,21 @@ fun AppNavigation() {
                 }
             }
         }
+    }
+
+    if (addMenuOpen) {
+        AddMenu(
+            onDismiss = { addMenuOpen = false },
+            onAddItem = {
+                addMenuOpen = false
+                navController.navigate(Routes.ADD_ITEM)
+            },
+            onAddEntry = {
+                addMenuOpen = false
+                focusAddEntry = true
+                navController.openTab(Tab.SHOPPING)
+            },
+        )
     }
 
     // Login, logout, dan sesi berakhir semuanya lewat sini.

@@ -74,11 +74,13 @@ fun SmallButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Button(
+    OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 40.dp),
         enabled = enabled,
         shape = CircleShape,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+        border = outline(enabled, MaterialTheme.colorScheme.primary),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) { Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)) }
 }
@@ -98,9 +100,10 @@ private fun OutlineButton(
         enabled = enabled,
         shape = CircleShape,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = textColor),
-        border = BorderStroke(
-            1.dp,
-            if (enabled) borderColor else MaterialTheme.colorScheme.outlineVariant,
-        ),
+        border = outline(enabled, borderColor),
     ) { Text(text, textAlign = TextAlign.Center) }
 }
+
+@Composable
+private fun outline(enabled: Boolean, color: Color) =
+    BorderStroke(1.dp, if (enabled) color else MaterialTheme.colorScheme.outlineVariant)
