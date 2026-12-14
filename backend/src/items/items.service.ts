@@ -4,7 +4,7 @@ import { AppError } from '../common/app-error.js';
 import { inHousehold } from '../common/household-lock.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { validationError } from '../common/validation.js';
-import type { HouseholdMember, Item, Prisma } from '../generated/prisma/client.js';
+import type { HouseholdMember, Item, ItemStatus, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CreateItemDto, UpdateItemDto } from './dto.js';
 import { createItem, type Tracking, updateItem } from './stock.js';
@@ -21,6 +21,9 @@ export const itemNotFound = () =>
 
 const itemIsTracked = () =>
   new AppError(409, 'ITEM_IS_TRACKED', 'Barang ini dilacak jumlahnya. Ubah jumlahnya, bukan statusnya.');
+
+const itemNotTracked = () =>
+  new AppError(409, 'ITEM_NOT_TRACKED', 'Jumlah barang ini tidak dilacak.');
 
 const canEdit = (item: Item, member: HouseholdMember) =>
   item.ownerUserId === null
@@ -173,6 +176,34 @@ export class ItemsService {
         });
       }
       return updated;
+    });
+  }
+
+  setStatus(member: HouseholdMember, id: string, status: ItemStatus) {
+    return this.save(member, async (tx) => {
+      const item = await this.find(tx, member, id);
+      if (item.quantity !== null) throw itemIsTracked();
+      return updateItem(tx, member.userId, item, { status });
+    });
+  }
+
+  setQuantity(member: HouseholdMember, id: string, quantity: number) {
+    return this.save(member, async (tx) => {
+      const item = await this.find(tx, member, id);
+      if (item.quantity === null) throw itemNotTracked();
+      return updateItem(tx, member.userId, item, { quantity });
+    });
+  }
+
+  /** "-1 Pakai". */
+  use(member: HouseholdMember, id: string) {
+    return this.save(member, async (tx) => {
+      const item = await this.find(tx, member, id);
+      if (item.quantity === null) throw itemNotTracked();
+      if (item.quantity === 0) {
+        throw new AppError(409, 'OUT_OF_STOCK', 'Stoknya sudah habis.');
+      }
+      return updateItem(tx, member.userId, item, { quantity: item.quantity - 1 });
     });
   }
 

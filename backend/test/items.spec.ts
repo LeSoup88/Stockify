@@ -96,6 +96,9 @@ describe('barang', () => {
       for (const res of [
         await who.send('patch', `/items/${id}`, { name: 'x' }),
         await who.send('delete', `/items/${id}`),
+        await who.send('put', `/items/${id}/status`, { status: 'habis' }),
+        await who.send('put', `/items/${id}/quantity`, { quantity: 1 }),
+        await who.send('post', `/items/${id}/use`),
       ]) {
         expect(res.status).toBe(404);
         expect(res.body.code).toBe('ITEM_NOT_FOUND');
@@ -107,6 +110,7 @@ describe('barang', () => {
       await http(app).post(items).set(bearer(luar.token)).send({ ...TELUR, status: 'aman' }),
       await http(app).patch(`${items}/${shared.id}`).set(bearer(luar.token)).send({ name: 'x' }),
       await http(app).delete(`${items}/${shared.id}`).set(bearer(luar.token)),
+      await http(app).post(`${items}/${shared.id}/use`).set(bearer(luar.token)),
     ]) {
       expect(res.status).toBe(404);
       expect(res.body.code).toBe('HOUSEHOLD_NOT_FOUND');

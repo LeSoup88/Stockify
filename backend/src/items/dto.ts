@@ -35,6 +35,16 @@ class TrackingDto {
   status?: ItemStatus;
 }
 
+export class StatusDto {
+  @IsStatus()
+  status: ItemStatus;
+}
+
+export class QuantityDto {
+  @IsStock()
+  quantity: number;
+}
+
 export class CreateItemDto extends TrackingDto {
   @Trim()
   @Length(1, 60, { message: 'Nama barang harus 1–60 karakter.' })

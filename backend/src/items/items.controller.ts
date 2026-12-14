@@ -7,11 +7,12 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
-import { CreateItemDto, UpdateItemDto } from './dto.js';
+import { CreateItemDto, QuantityDto, StatusDto, UpdateItemDto } from './dto.js';
 import { ItemsService } from './items.service.js';
 
 @Controller('households/:h/items')
@@ -36,6 +37,30 @@ export class ItemsController {
     @Body() body: UpdateItemDto,
   ) {
     return this.items.update(member, id, body);
+  }
+
+  @Put(':id/status')
+  setStatus(
+    @Membership() member: HouseholdMember,
+    @Param('id') id: string,
+    @Body() body: StatusDto,
+  ) {
+    return this.items.setStatus(member, id, body.status);
+  }
+
+  @Put(':id/quantity')
+  setQuantity(
+    @Membership() member: HouseholdMember,
+    @Param('id') id: string,
+    @Body() body: QuantityDto,
+  ) {
+    return this.items.setQuantity(member, id, body.quantity);
+  }
+
+  @Post(':id/use')
+  @HttpCode(200)
+  use(@Membership() member: HouseholdMember, @Param('id') id: string) {
+    return this.items.use(member, id);
   }
 
   @Delete(':id')
