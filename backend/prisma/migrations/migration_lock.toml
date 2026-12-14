@@ -1,0 +1,2 @@
+# Dipakai Prisma untuk mengenali jenis database.
+provider = "postgresql"

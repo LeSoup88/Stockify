@@ -10,6 +10,7 @@
   "scripts": {
     "generate": "prisma generate",
     "build": "prisma generate && nest build",
+    "db:setup": "prisma migrate deploy && prisma db seed",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",

@@ -1,3 +1,6 @@
+// Acuan: docs/ERD.md. CHECK dan index parsial tidak bisa ditulis di sini,
+// jadi hanya ada di prisma/migrations.
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -5,4 +8,221 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum MemberRole {
+  owner
+  member
+
+  @@map("member_role")
+}
+
+enum ItemStatus {
+  aman
+  hampir_habis
+  habis
+
+  @@map("item_status")
+}
+
+enum SettlementStatus {
+  pending
+  confirmed
+  rejected
+
+  @@map("settlement_status")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  avatarKey    String   @map("avatar_key")
+  tokenVersion Int      @default(0) @map("token_version")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  memberships         HouseholdMember[]
+  ownedItems          Item[]              @relation("ItemOwner")
+  createdItems        Item[]              @relation("ItemCreator")
+  statusLogs          ItemStatusLog[]
+  claimedEntries      ShoppingListEntry[] @relation("EntryClaimer")
+  createdEntries      ShoppingListEntry[] @relation("EntryCreator")
+  paidPurchases       Purchase[]          @relation("PurchasePayer")
+  createdPurchases    Purchase[]          @relation("PurchaseCreator")
+  ownedPurchaseItems  PurchaseItem[]
+  purchaseShares      PurchaseShare[]
+  settlementsSent     Settlement[]        @relation("SettlementFrom")
+  settlementsReceived Settlement[]        @relation("SettlementTo")
+  createdSettlements  Settlement[]        @relation("SettlementCreator")
+
+  @@map("users")
+}
+
+model Household {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name       String
+  inviteCode String   @unique @map("invite_code")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  members             HouseholdMember[]
+  items               Item[]
+  shoppingListEntries ShoppingListEntry[]
+  purchases           Purchase[]
+  settlements         Settlement[]
+
+  @@map("households")
+}
+
+model HouseholdMember {
+  id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  householdId String     @map("household_id") @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  role        MemberRole
+  joinedAt    DateTime   @default(now()) @map("joined_at") @db.Timestamptz(6)
+  leftAt      DateTime?  @map("left_at") @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([householdId], map: "ix_members_household")
+  @@map("household_members")
+}
+
+model Category {
+  id   Int    @id
+  name String @unique
+
+  items Item[]
+
+  @@map("categories")
+}
+
+model Item {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  householdId  String     @map("household_id") @db.Uuid
+  categoryId   Int        @map("category_id")
+  ownerUserId  String?    @map("owner_user_id") @db.Uuid
+  createdBy    String     @map("created_by") @db.Uuid
+  name         String
+  iconKey      String     @map("icon_key")
+  status       ItemStatus
+  quantity     Int?
+  unit         String?
+  lowThreshold Int?       @map("low_threshold")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  household           Household           @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  category            Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  owner               User?               @relation("ItemOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  creator             User                @relation("ItemCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  statusLogs          ItemStatusLog[]
+  shoppingListEntries ShoppingListEntry[]
+  purchaseItems       PurchaseItem[]
+
+  @@map("items")
+}
+
+model ItemStatusLog {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId     String     @map("item_id") @db.Uuid
+  userId     String     @map("user_id") @db.Uuid
+  fromStatus ItemStatus @map("from_status")
+  toStatus   ItemStatus @map("to_status")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([itemId], map: "ix_status_logs_item")
+  @@map("item_status_logs")
+}
+
+model ShoppingListEntry {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  householdId String   @map("household_id") @db.Uuid
+  itemId      String?  @map("item_id") @db.Uuid
+  name        String?
+  claimedBy   String?  @map("claimed_by") @db.Uuid
+  createdBy   String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  item      Item?     @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  claimer   User?     @relation("EntryClaimer", fields: [claimedBy], references: [id], onDelete: Restrict)
+  creator   User      @relation("EntryCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([householdId], map: "ix_entries_household")
+  @@map("shopping_list_entries")
+}
+
+model Purchase {
+  /// Dibuat aplikasi agar pengiriman ulang tidak tercatat dobel.
+  id          String   @id @db.Uuid
+  householdId String   @map("household_id") @db.Uuid
+  payerId     String   @map("payer_id") @db.Uuid
+  createdBy   String   @map("created_by") @db.Uuid
+  purchasedAt DateTime @map("purchased_at") @db.Timestamptz(6)
+
+  household Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  payer     User            @relation("PurchasePayer", fields: [payerId], references: [id], onDelete: Restrict)
+  creator   User            @relation("PurchaseCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  items     PurchaseItem[]
+  shares    PurchaseShare[]
+
+  @@index([householdId, purchasedAt(sort: Desc)], map: "ix_purchases_history")
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  purchaseId  String  @map("purchase_id") @db.Uuid
+  itemId      String? @map("item_id") @db.Uuid
+  name        String
+  price       Int
+  quantity    Int?
+  unit        String?
+  ownerUserId String? @map("owner_user_id") @db.Uuid
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  item     Item?    @relation(fields: [itemId], references: [id], onDelete: SetNull)
+  owner    User?    @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseId], map: "ix_purchase_items_purchase")
+  @@map("purchase_items")
+}
+
+model PurchaseShare {
+  purchaseId String @map("purchase_id") @db.Uuid
+  userId     String @map("user_id") @db.Uuid
+  amount     Int
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([purchaseId, userId])
+  @@index([userId], map: "ix_shares_user")
+  @@map("purchase_shares")
+}
+
+model Settlement {
+  /// Dibuat aplikasi agar pengiriman ulang tidak tercatat dobel.
+  id           String           @id @db.Uuid
+  householdId  String           @map("household_id") @db.Uuid
+  fromUserId   String           @map("from_user_id") @db.Uuid
+  toUserId     String           @map("to_user_id") @db.Uuid
+  amount       Int
+  status       SettlementStatus
+  proofPath    String?          @map("proof_path")
+  createdBy    String           @map("created_by") @db.Uuid
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  respondedAt  DateTime?        @map("responded_at") @db.Timestamptz(6)
+  rejectReason String?          @map("reject_reason")
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  from      User      @relation("SettlementFrom", fields: [fromUserId], references: [id], onDelete: Restrict)
+  to        User      @relation("SettlementTo", fields: [toUserId], references: [id], onDelete: Restrict)
+  creator   User      @relation("SettlementCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@map("settlements")
 }

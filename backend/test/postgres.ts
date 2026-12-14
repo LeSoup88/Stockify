@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -29,5 +30,13 @@ export default async function setup() {
   await postgres.initialise();
   await postgres.start();
   process.env.DATABASE_URL = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres`;
+  try {
+    // Dua kali: migrasi dan seed harus aman diulang.
+    execSync('npm run db:setup', { stdio: 'pipe' });
+    execSync('npm run db:setup', { stdio: 'pipe' });
+  } catch (error) {
+    await postgres.stop();
+    throw error;
+  }
   return () => postgres.stop();
 }
