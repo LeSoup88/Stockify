@@ -48,7 +48,7 @@ import java.util.Calendar
 
 /** B1. */
 @Composable
-fun StockScreen(onRemoved: () -> Unit, onProfile: () -> Unit) {
+fun StockScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onAdd: () -> Unit, onEdit: (itemId: String) -> Unit) {
     val viewModel = appViewModel {
         StockViewModel(it.accountRepository, it.itemRepository, it.shoppingListRepository)
     }
@@ -81,13 +81,20 @@ fun StockScreen(onRemoved: () -> Unit, onProfile: () -> Unit) {
                     StockFilter.SHARED -> "Belum ada barang bersama."
                     StockFilter.PERSONAL -> "Belum ada barang pribadi. Barang pribadi hanya terlihat olehmu."
                 },
+                actionText = "Tambah barang",
+                onAction = onAdd,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             for (item in visible) ItemRow(item, onClick = { viewModel.open(item) })
         }
     }
-    viewModel.selected?.let { StockSheet(it, viewModel) }
+    viewModel.selected?.let { item ->
+        StockSheet(item, viewModel, onEdit = {
+            viewModel.close()
+            onEdit(item.id)
+        })
+    }
 }
 
 private fun greeting() = when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {

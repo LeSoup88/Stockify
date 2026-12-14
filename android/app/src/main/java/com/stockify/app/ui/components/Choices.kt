@@ -2,7 +2,9 @@ package com.stockify.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -61,6 +63,22 @@ fun Choice(
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 15.sp),
             )
+        }
+    }
+}
+
+/** Grid 3 kolom berisi [Choice]. */
+@Composable
+fun <T> ChoiceGrid(options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in options.chunked(3)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for ((value, label) in row) {
+                    Choice(label, value == selected, { onSelect(value) }, Modifier.weight(1f))
+                }
+                // Baris terakhir yang tidak penuh tetap selebar kolom di atasnya.
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
     }
 }

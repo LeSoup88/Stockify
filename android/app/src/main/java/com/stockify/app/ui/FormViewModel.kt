@@ -39,6 +39,7 @@ abstract class FormViewModel : ViewModel() {
 
     fun clearError() {
         error = null
+        fieldErrors = emptyMap()
     }
 
     /** [checks]: field ke pesan error, null = lolos. Server tetap memeriksa ulang. */

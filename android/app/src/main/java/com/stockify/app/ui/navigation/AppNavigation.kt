@@ -36,6 +36,7 @@ import com.stockify.app.ui.auth.RegisterScreen
 import com.stockify.app.ui.start.CreateHouseholdScreen
 import com.stockify.app.ui.start.JoinHouseholdScreen
 import com.stockify.app.ui.start.StartScreen
+import com.stockify.app.ui.stock.ItemFormScreen
 import com.stockify.app.ui.stock.StockScreen
 
 object Routes {
@@ -49,6 +50,9 @@ object Routes {
     const val PROFILE = "profile"
     const val PASSWORD = "profile/password"
     const val AVATAR = "profile/avatar"
+    const val ADD_ITEM = "stock/add"
+    const val EDIT_ITEM = "stock/edit/{id}"
+    fun editItem(id: String) = "stock/edit/$id"
 }
 
 /** Pindah ke [route] dan membuang semua layar sebelumnya beserta ViewModel-nya. */
@@ -104,10 +108,7 @@ fun AppNavigation() {
                     current = route.orEmpty(),
                     solo = (me?.activeHousehold?.memberCount ?: 1) <= 1,
                     onSelect = { tab -> navController.openTab(tab) },
-                    onAdd = {
-                        // Menu Tambah (N1) dibuat di task 2.6.
-                        showMessage("Menu tambah belum tersedia.")
-                    },
+                    onAdd = { navController.navigate(Routes.ADD_ITEM) },
                 )
             }
         },
@@ -131,7 +132,15 @@ fun AppNavigation() {
                     StockScreen(
                         onRemoved = { navController.restartAt(Routes.GATE) },
                         onProfile = { navController.navigate(Routes.PROFILE) },
+                        onAdd = { navController.navigate(Routes.ADD_ITEM) },
+                        onEdit = { id -> navController.navigate(Routes.editItem(id)) },
                     )
+                }
+                composable(Routes.ADD_ITEM) {
+                    ItemFormScreen(itemId = null, onBack = { navController.popBackStack() })
+                }
+                composable(Routes.EDIT_ITEM) { entry ->
+                    ItemFormScreen(entry.arguments?.getString("id"), onBack = { navController.popBackStack() })
                 }
                 composable(Tab.SHOPPING.route) {
                     ComingSoonScreen("Belanja", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_shopping_cart)

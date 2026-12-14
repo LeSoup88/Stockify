@@ -26,4 +26,15 @@ class ValidatorsTest {
         assertNotNull(inviteCodeError("ABC"))
         assertNull(inviteCodeError("ABCDEF"))
     }
+
+    @Test
+    fun `batas nama barang dan jumlah stok sama dengan backend`() {
+        assertNull(itemNameError("x".repeat(60)))
+        assertNotNull(itemNameError("x".repeat(61)))
+        assertNotNull(itemNameError(" "))
+        assertNull(stockNumberError("0"))
+        assertNull(stockNumberError("9999"))
+        assertNotNull(stockNumberError("10000"))
+        assertNotNull(stockNumberError(""))
+    }
 }

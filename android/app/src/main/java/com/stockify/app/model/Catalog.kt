@@ -2,6 +2,19 @@ package com.stockify.app.model
 
 import kotlinx.serialization.Serializable
 
-/** Daftar tetap dari GET /catalog. Kategori, satuan, ikon, dan saran dipakai mulai tahap 2. */
 @Serializable
-data class Catalog(val avatars: List<String>)
+data class Category(val id: Int, val name: String)
+
+/** Barang umum yang mengisi kategori, ikon, dan satuan saat namanya diketik. */
+@Serializable
+data class Suggestion(val name: String, val categoryId: Int, val iconKey: String, val unit: String)
+
+/** Daftar tetap dari GET /catalog. */
+@Serializable
+data class Catalog(
+    val categories: List<Category>,
+    val units: List<String>,
+    val icons: List<String>,
+    val avatars: List<String>,
+    val suggestions: List<Suggestion>,
+)

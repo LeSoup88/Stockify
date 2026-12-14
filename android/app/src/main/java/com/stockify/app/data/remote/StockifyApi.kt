@@ -19,12 +19,14 @@ import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.TokenResult
 import com.stockify.app.model.UserResult
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonObject
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -67,6 +69,15 @@ interface StockifyApi {
 
     @GET("households/{h}/items")
     suspend fun items(@Path("h") householdId: String): List<Item>
+
+    @POST("households/{h}/items")
+    suspend fun createItem(@Path("h") householdId: String, @Body body: JsonObject): Item
+
+    @PATCH("households/{h}/items/{id}")
+    suspend fun updateItem(@Path("h") householdId: String, @Path("id") id: String, @Body body: JsonObject): Item
+
+    @DELETE("households/{h}/items/{id}")
+    suspend fun deleteItem(@Path("h") householdId: String, @Path("id") id: String)
 
     @PUT("households/{h}/items/{id}/status")
     suspend fun setItemStatus(@Path("h") householdId: String, @Path("id") id: String, @Body body: StatusRequest): Item

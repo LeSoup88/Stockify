@@ -31,3 +31,12 @@ fun householdNameError(name: String) =
     "Nama household harus 1–50 karakter.".takeIf { name.trim().length !in 1..50 }
 
 fun requiredError(value: String) = "Wajib diisi.".takeIf { value.isEmpty() }
+
+fun itemNameError(name: String) =
+    "Nama barang harus 1–60 karakter.".takeIf { name.trim().length !in 1..60 }
+
+/** Jumlah stok dan batas minimum. */
+const val MAX_QUANTITY = 9999
+
+fun stockNumberError(digits: String) =
+    "Isi angka 0–$MAX_QUANTITY.".takeIf { (digits.toIntOrNull() ?: -1) !in 0..MAX_QUANTITY }

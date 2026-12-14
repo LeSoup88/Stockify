@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.stockify.app.R
 import com.stockify.app.model.Item
 import com.stockify.app.model.ItemStatus
+import com.stockify.app.ui.MAX_QUANTITY
 import com.stockify.app.ui.components.IconTile
 import com.stockify.app.ui.components.InfoBox
 import com.stockify.app.ui.components.PrimaryButton
@@ -48,12 +49,10 @@ import com.stockify.app.ui.components.colors
 import com.stockify.app.ui.components.digitsOnly
 import com.stockify.app.ui.components.itemIcon
 
-private const val MAX_QUANTITY = 9999
-
 /** B2. Error tampil di dalamnya, karena snackbar tertutup bottom sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StockSheet(item: Item, viewModel: StockViewModel) {
+fun StockSheet(item: Item, viewModel: StockViewModel, onEdit: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = viewModel::close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -82,6 +81,7 @@ fun StockSheet(item: Item, viewModel: StockViewModel) {
                 { viewModel.addToShoppingList(item) },
                 enabled = !viewModel.busy && !item.inShoppingList,
             )
+            if (item.canEdit) SecondaryButton("Edit barang", onEdit, enabled = !viewModel.busy)
         }
     }
 }
