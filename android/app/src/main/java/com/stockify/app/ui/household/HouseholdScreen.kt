@@ -19,9 +19,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +41,7 @@ import com.stockify.app.R
 import com.stockify.app.model.Household
 import com.stockify.app.model.Member
 import com.stockify.app.model.OWNER
+import com.stockify.app.model.User
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.Avatar
 import com.stockify.app.ui.components.ErrorState
@@ -49,7 +52,7 @@ import com.stockify.app.ui.components.SummaryCard
 /** E1. Tombol keluar menyusul di tahap 5. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HouseholdScreen(onRemoved: () -> Unit) {
+fun HouseholdScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onManage: () -> Unit) {
     val viewModel = appViewModel { HouseholdViewModel(it.accountRepository, it.householdRepository) }
     LifecycleResumeEffect(Unit) {
         viewModel.load()
@@ -64,7 +67,7 @@ fun HouseholdScreen(onRemoved: () -> Unit) {
             when {
                 household != null -> {
                     error?.let { ErrorState(it, onRetry = { viewModel.load() }) }
-                    Content(household, viewModel.me?.user?.id)
+                    Content(household, viewModel.me?.user, onProfile, onManage)
                 }
                 error != null -> ErrorState(error, onRetry = { viewModel.load() })
                 else -> LoadingState()
@@ -74,23 +77,32 @@ fun HouseholdScreen(onRemoved: () -> Unit) {
 }
 
 @Composable
-private fun Content(household: Household, myId: String?) {
+private fun Content(household: Household, me: User?, onProfile: () -> Unit, onManage: () -> Unit) {
+    val myId = me?.id
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val myRole = household.members.firstOrNull { it.userId == myId }?.role
-    Column {
-        Text(
-            household.name,
-            style = MaterialTheme.typography.headlineMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            "${household.members.size} anggota · kamu ${if (myRole == OWNER) "owner" else "member"}",
-            color = muted,
-        )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                household.name,
+                style = MaterialTheme.typography.headlineMedium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                "${household.members.size} anggota · kamu ${if (myRole == OWNER) "owner" else "member"}",
+                color = muted,
+            )
+        }
+        IconButton(onProfile, Modifier.size(56.dp).semantics { contentDescription = "Profil" }) {
+            Avatar(me?.avatarKey.orEmpty())
+        }
     }
     InviteCode(household)
-    Text("Anggota", style = MaterialTheme.typography.titleMedium)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Anggota", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        if (myRole == OWNER) TextButton(onManage) { Text("Kelola") }
+    }
     Surface(shape = MaterialTheme.shapes.large) {
         Column {
             household.members.forEachIndexed { index, member ->

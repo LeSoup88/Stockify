@@ -8,4 +8,7 @@ const val OWNER = "owner"
 data class Member(val userId: String, val name: String, val avatarKey: String, val role: String)
 
 @Serializable
+data class InviteCodeResult(val inviteCode: String)
+
+@Serializable
 data class Household(val id: String, val name: String, val inviteCode: String, val members: List<Member>)

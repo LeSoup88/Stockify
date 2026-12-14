@@ -9,6 +9,12 @@ data class User(val id: String, val name: String, val email: String, val avatarK
 data class AuthResult(val token: String, val user: User)
 
 @Serializable
+data class UserResult(val user: User)
+
+@Serializable
+data class TokenResult(val token: String)
+
+@Serializable
 data class ActiveHousehold(val id: String, val name: String, val role: String, val memberCount: Int)
 
 /** Jawaban GET /me. */

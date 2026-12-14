@@ -1,12 +1,17 @@
 package com.stockify.app.data.remote
 
+import com.stockify.app.data.remote.dto.ChangePasswordRequest
 import com.stockify.app.data.remote.dto.HouseholdNameRequest
 import com.stockify.app.data.remote.dto.JoinRequest
 import com.stockify.app.data.remote.dto.LoginRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
+import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.AuthResult
 import com.stockify.app.model.Household
+import com.stockify.app.model.InviteCodeResult
 import com.stockify.app.model.Me
+import com.stockify.app.model.TokenResult
+import com.stockify.app.model.UserResult
 import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
@@ -15,6 +20,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
 
@@ -27,6 +33,18 @@ interface StockifyApi {
 
     @GET("me")
     suspend fun me(): Me
+
+    @PATCH("me")
+    suspend fun updateMe(@Body body: UpdateMeRequest): UserResult
+
+    @POST("me/password")
+    suspend fun changePassword(@Body body: ChangePasswordRequest): TokenResult
+
+    @PATCH("households/{id}")
+    suspend fun renameHousehold(@Path("id") id: String, @Body body: HouseholdNameRequest): Household
+
+    @POST("households/{id}/invite-code")
+    suspend fun resetInviteCode(@Path("id") id: String): InviteCodeResult
 
     @POST("households")
     suspend fun createHousehold(@Body body: HouseholdNameRequest): Household

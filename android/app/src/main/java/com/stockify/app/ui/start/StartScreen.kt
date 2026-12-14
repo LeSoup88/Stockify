@@ -14,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -31,7 +32,7 @@ import com.stockify.app.ui.components.ScreenColumn
 
 /** A3. */
 @Composable
-fun StartScreen(onCreate: () -> Unit, onJoin: () -> Unit) {
+fun StartScreen(onCreate: () -> Unit, onJoin: () -> Unit, onProfile: () -> Unit) {
     val container = (LocalContext.current.applicationContext as StockifyApp).container
     val me by container.accountRepository.me.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
@@ -46,6 +47,7 @@ fun StartScreen(onCreate: () -> Unit, onJoin: () -> Unit) {
             )
         },
     ) {
+        TextButton(onProfile, Modifier.align(Alignment.End)) { Text("Profil") }
         Column {
             me?.let { Text("Halo, ${it.user.name}!", color = colors.onSurfaceVariant) }
             Text("Mulai dengan household", style = MaterialTheme.typography.headlineMedium)

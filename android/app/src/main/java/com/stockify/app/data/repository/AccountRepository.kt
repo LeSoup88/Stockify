@@ -3,8 +3,10 @@ package com.stockify.app.data.repository
 import com.stockify.app.data.local.SessionStore
 import com.stockify.app.data.remote.StockifyApi
 import com.stockify.app.data.remote.apiCall
+import com.stockify.app.data.remote.dto.ChangePasswordRequest
 import com.stockify.app.data.remote.dto.LoginRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
+import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.Me
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +30,19 @@ class AccountRepository(private val api: StockifyApi, private val sessionStore: 
     }
 
     suspend fun refreshMe(): Me = apiCall { api.me() }.also { _me.value = it }
+
+    suspend fun rename(name: String) = update(UpdateMeRequest(name = name))
+
+    private suspend fun update(request: UpdateMeRequest) {
+        val user = apiCall { api.updateMe(request) }.user
+        _me.value = _me.value?.copy(user = user)
+    }
+
+    /** Token lama langsung batal, jadi token baru disimpan saat itu juga. */
+    suspend fun changePassword(oldPassword: String, newPassword: String) {
+        val result = apiCall { api.changePassword(ChangePasswordRequest(oldPassword, newPassword)) }
+        sessionStore.save(result.token)
+    }
 
     suspend fun logout() {
         sessionStore.logout()

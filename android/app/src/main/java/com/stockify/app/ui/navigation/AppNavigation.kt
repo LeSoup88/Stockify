@@ -1,14 +1,23 @@
 package com.stockify.app.ui.navigation
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.stockify.app.R
+import com.stockify.app.data.remote.ApiException
+import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.household.HouseholdScreen
+import com.stockify.app.ui.household.ManageHouseholdScreen
+import com.stockify.app.ui.profile.PasswordScreen
+import com.stockify.app.ui.profile.ProfileScreen
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +43,9 @@ object Routes {
     const val START = "start"
     const val CREATE_HOUSEHOLD = "start/create"
     const val JOIN_HOUSEHOLD = "start/join"
+    const val MANAGE_HOUSEHOLD = "household/manage"
+    const val PROFILE = "profile"
+    const val PASSWORD = "profile/password"
 }
 
 /** Pindah ke [route] dan membuang semua layar sebelumnya beserta ViewModel-nya. */
@@ -61,11 +73,28 @@ fun AppNavigation() {
 
     val me by container.accountRepository.me.collectAsStateWithLifecycle()
     val route = navController.currentBackStackEntryAsState().value?.destination?.route
-    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val showMessage: (String) -> Unit = remember {
+        { message -> scope.launch { snackbar.showSnackbar(message) } }
+    }
+
+    // Setelah proses dimatikan sistem, layar dipulihkan tanpa lewat Gate, jadi dimuat di sini.
+    LaunchedEffect(loggedIn) {
+        val restored = navController.currentDestination?.route != Routes.GATE
+        if (loggedIn && restored && me == null) {
+            try {
+                container.accountRepository.refreshMe()
+            } catch (e: ApiException) {
+                // Layar yang butuh datanya memuat ulang sendiri dan menampilkan errornya.
+            }
+        }
+    }
 
     // Tiap layar mengurus sendiri jaraknya dari bar sistem; Scaffold hanya untuk bar bawah.
     Scaffold(
         contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (Tab.entries.any { it.route == route }) {
                 BottomBar(
@@ -74,55 +103,77 @@ fun AppNavigation() {
                     onSelect = { tab -> navController.openTab(tab) },
                     onAdd = {
                         // Menu Tambah (N1) dibuat di task 2.6.
-                        Toast.makeText(context, "Menu tambah belum tersedia.", Toast.LENGTH_SHORT).show()
+                        showMessage("Menu tambah belum tersedia.")
                     },
                 )
             }
         },
     ) { padding ->
-        NavHost(
-            navController,
-            startDestination = start,
-            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
-        ) {
-            composable(Routes.LOGIN) {
-                LoginScreen(current.expired, onRegister = { navController.navigate(Routes.REGISTER) })
-            }
-            composable(Routes.REGISTER) { RegisterScreen(onBack = { navController.popBackStack() }) }
-            composable(Routes.GATE) {
-                GateScreen(onReady = { me ->
-                    navController.restartAt(if (me.activeHousehold == null) Routes.START else Tab.STOCK.route)
-                })
-            }
-            composable(Tab.STOCK.route) {
-                ComingSoonScreen("Stok Rumah", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_box)
-            }
-            composable(Tab.SHOPPING.route) {
-                ComingSoonScreen("Belanja", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_shopping_cart)
-            }
-            composable(Tab.BALANCE.route) {
-                ComingSoonScreen("Saldo", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_wallet)
-            }
-            composable(Tab.HOUSEHOLD.route) {
-                HouseholdScreen(onRemoved = { navController.restartAt(Routes.GATE) })
-            }
-            composable(Routes.START) {
-                StartScreen(
-                    onCreate = { navController.navigate(Routes.CREATE_HOUSEHOLD) },
-                    onJoin = { navController.navigate(Routes.JOIN_HOUSEHOLD) },
-                )
-            }
-            composable(Routes.CREATE_HOUSEHOLD) {
-                CreateHouseholdScreen(
-                    onBack = { navController.popBackStack() },
-                    onDone = { navController.restartAt(Routes.GATE) },
-                )
-            }
-            composable(Routes.JOIN_HOUSEHOLD) {
-                JoinHouseholdScreen(
-                    onBack = { navController.popBackStack() },
-                    onDone = { navController.restartAt(Routes.GATE) },
-                )
+        CompositionLocalProvider(LocalShowMessage provides showMessage) {
+            NavHost(
+                navController,
+                startDestination = start,
+                modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            ) {
+                composable(Routes.LOGIN) {
+                    LoginScreen(current.expired, onRegister = { navController.navigate(Routes.REGISTER) })
+                }
+                composable(Routes.REGISTER) { RegisterScreen(onBack = { navController.popBackStack() }) }
+                composable(Routes.GATE) {
+                    GateScreen(onReady = { me ->
+                        navController.restartAt(if (me.activeHousehold == null) Routes.START else Tab.STOCK.route)
+                    })
+                }
+                composable(Tab.STOCK.route) {
+                    ComingSoonScreen("Stok Rumah", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_box)
+                }
+                composable(Tab.SHOPPING.route) {
+                    ComingSoonScreen("Belanja", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_shopping_cart)
+                }
+                composable(Tab.BALANCE.route) {
+                    ComingSoonScreen("Saldo", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_wallet)
+                }
+                composable(Tab.HOUSEHOLD.route) {
+                    HouseholdScreen(
+                        onRemoved = { navController.restartAt(Routes.GATE) },
+                        onProfile = { navController.navigate(Routes.PROFILE) },
+                        onManage = { navController.navigate(Routes.MANAGE_HOUSEHOLD) },
+                    )
+                }
+                composable(Routes.MANAGE_HOUSEHOLD) {
+                    ManageHouseholdScreen(
+                        onBack = { navController.popBackStack() },
+                        onRemoved = { navController.restartAt(Routes.GATE) },
+                    )
+                }
+                composable(Routes.PROFILE) {
+                    ProfileScreen(
+                        onBack = { navController.popBackStack() },
+                        onPassword = { navController.navigate(Routes.PASSWORD) },
+                    )
+                }
+                composable(Routes.PASSWORD) {
+                    PasswordScreen(onBack = { navController.popBackStack() })
+                }
+                composable(Routes.START) {
+                    StartScreen(
+                        onCreate = { navController.navigate(Routes.CREATE_HOUSEHOLD) },
+                        onJoin = { navController.navigate(Routes.JOIN_HOUSEHOLD) },
+                        onProfile = { navController.navigate(Routes.PROFILE) },
+                    )
+                }
+                composable(Routes.CREATE_HOUSEHOLD) {
+                    CreateHouseholdScreen(
+                        onBack = { navController.popBackStack() },
+                        onDone = { navController.restartAt(Routes.GATE) },
+                    )
+                }
+                composable(Routes.JOIN_HOUSEHOLD) {
+                    JoinHouseholdScreen(
+                        onBack = { navController.popBackStack() },
+                        onDone = { navController.restartAt(Routes.GATE) },
+                    )
+                }
             }
         }
     }
