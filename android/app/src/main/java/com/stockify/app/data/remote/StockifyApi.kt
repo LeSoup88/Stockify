@@ -17,6 +17,7 @@ import com.stockify.app.model.InviteCodeResult
 import com.stockify.app.model.Item
 import com.stockify.app.model.Me
 import com.stockify.app.model.Purchase
+import com.stockify.app.model.PurchasePage
 import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.TokenResult
 import com.stockify.app.model.UserResult
@@ -34,6 +35,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface StockifyApi {
     @POST("auth/register")
@@ -107,6 +109,15 @@ interface StockifyApi {
 
     @POST("households/{h}/purchases")
     suspend fun createPurchase(@Path("h") householdId: String, @Body body: PurchaseRequest): Purchase
+
+    @GET("households/{h}/purchases")
+    suspend fun purchases(@Path("h") householdId: String, @Query("page") page: Int): PurchasePage
+
+    @GET("households/{h}/purchases/{id}")
+    suspend fun purchase(@Path("h") householdId: String, @Path("id") id: String): Purchase
+
+    @DELETE("households/{h}/purchases/{id}")
+    suspend fun deletePurchase(@Path("h") householdId: String, @Path("id") id: String)
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {

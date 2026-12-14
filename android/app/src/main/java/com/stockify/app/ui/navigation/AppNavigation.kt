@@ -18,6 +18,7 @@ import com.stockify.app.ui.household.ManageHouseholdScreen
 import com.stockify.app.ui.profile.AvatarScreen
 import com.stockify.app.ui.profile.PasswordScreen
 import com.stockify.app.ui.profile.ProfileScreen
+import com.stockify.app.ui.purchase.PurchaseDetailScreen
 import com.stockify.app.ui.purchase.PurchaseFormScreen
 import com.stockify.app.ui.shopping.AddMenu
 import com.stockify.app.ui.shopping.ShoppingScreen
@@ -61,6 +62,8 @@ object Routes {
     const val EDIT_ITEM = "stock/edit/{id}"
     const val NEW_PURCHASE = "purchase/new?entries={entries}"
     fun newPurchase(entryIds: List<String> = emptyList()) = "purchase/new?entries=${entryIds.joinToString(",")}"
+    const val PURCHASE = "purchases/{id}"
+    fun purchase(id: String) = "purchases/$id"
     fun editItem(id: String) = "stock/edit/$id"
 }
 
@@ -165,6 +168,7 @@ fun AppNavigation() {
                         purchaseSaved = purchaseSaved,
                         onPurchaseSeen = { purchaseSaved = false },
                         onPurchase = { navController.navigate(Routes.newPurchase(it)) },
+                        onOpenPurchase = { navController.navigate(Routes.purchase(it)) },
                         onRemoved = { navController.restartAt(Routes.GATE) },
                     )
                 }
@@ -179,6 +183,12 @@ fun AppNavigation() {
                             purchaseSaved = true
                             navController.popBackStack()
                         },
+                    )
+                }
+                composable(Routes.PURCHASE) { entry ->
+                    PurchaseDetailScreen(
+                        entry.arguments?.getString("id").orEmpty(),
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable(Tab.BALANCE.route) {

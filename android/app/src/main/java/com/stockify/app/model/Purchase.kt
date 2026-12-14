@@ -31,4 +31,14 @@ data class Purchase(
     val createdBy: Person,
     val lines: List<PurchaseLine>,
     val shares: List<Share>,
+    /** Hanya di detail (C4). */
+    val canDelete: Boolean = false,
+    val deleteBlockedReason: String? = null,
 )
+
+@Serializable
+data class MonthSummary(val total: Long, val count: Int)
+
+/** Satu halaman riwayat (C3). */
+@Serializable
+data class PurchasePage(val purchases: List<Purchase>, val hasMore: Boolean, val monthSummary: MonthSummary)

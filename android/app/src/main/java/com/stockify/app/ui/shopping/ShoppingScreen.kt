@@ -22,7 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,11 +42,14 @@ import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.kindLabel
 import com.stockify.app.ui.TabScreen
 import com.stockify.app.ui.appViewModel
+import com.stockify.app.ui.purchase.HistoryList
+import com.stockify.app.ui.purchase.HistoryViewModel
 import com.stockify.app.ui.components.AddItemField
 import com.stockify.app.ui.components.Avatar
 import com.stockify.app.ui.components.EmptyState
 import com.stockify.app.ui.components.ItemHeading
 import com.stockify.app.ui.components.LocalShowMessage
+import com.stockify.app.ui.components.Segmented
 import com.stockify.app.ui.components.SmallButton
 import com.stockify.app.ui.components.TabTitle
 import com.stockify.app.ui.components.colors
@@ -59,6 +66,7 @@ fun ShoppingScreen(
     purchaseSaved: Boolean,
     onPurchaseSeen: () -> Unit,
     onPurchase: (entryIds: List<String>) -> Unit,
+    onOpenPurchase: (purchaseId: String) -> Unit,
     onRemoved: () -> Unit,
 ) {
     val viewModel = appViewModel {
@@ -71,9 +79,20 @@ fun ShoppingScreen(
             showMessage(it)
         }
     }
+    var history by rememberSaveable { mutableStateOf(false) }
+    val header = @Composable {
+        TabTitle("Shopping List", viewModel.me?.activeHousehold?.name.orEmpty())
+        Segmented(listOf(false to "Daftar", true to "Riwayat"), history, { history = it })
+    }
+    if (history) {
+        val historyViewModel = appViewModel { HistoryViewModel(it.accountRepository, it.purchaseRepository) }
+        HistoryList(historyViewModel, header, onOpenPurchase, { onPurchase(emptyList()) }, onRemoved)
+        return
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(focusAdd) {
         if (focusAdd) {
+            history = false
             focus.requestFocus()
             onFocused()
         }
@@ -86,7 +105,7 @@ fun ShoppingScreen(
     }
     val selected = viewModel.selected
     Box {
-        ShoppingList(viewModel, focus, onRemoved)
+        ShoppingList(viewModel, focus, header, onRemoved)
         if (selected.isNotEmpty()) {
             SelectionBar(selected.size, { onPurchase(selected) }, Modifier.align(Alignment.BottomCenter))
         }
@@ -109,14 +128,19 @@ private fun SelectionBar(count: Int, onPurchase: () -> Unit, modifier: Modifier)
 }
 
 @Composable
-private fun ShoppingList(viewModel: ShoppingViewModel, focus: FocusRequester, onRemoved: () -> Unit) {
+private fun ShoppingList(
+    viewModel: ShoppingViewModel,
+    focus: FocusRequester,
+    header: @Composable () -> Unit,
+    onRemoved: () -> Unit,
+) {
     val entries = viewModel.entries
     TabScreen(
         viewModel,
         loaded = entries != null,
         onRemoved = onRemoved,
         header = {
-            TabTitle("Shopping List", viewModel.me?.activeHousehold?.name.orEmpty())
+            header()
             AddItemField(
                 "Tambah ke daftar",
                 viewModel.name,
