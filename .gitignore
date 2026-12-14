@@ -1,0 +1,35 @@
+# Lokal, tidak masuk repository
+/docs/
+/.claude/
+
+# Rahasia
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+keystore.properties
+
+# Backend
+node_modules/
+/backend/dist/
+/backend/coverage/
+/backend/src/generated/
+*.tsbuildinfo
+
+# Android
+.gradle/
+.kotlin/
+/android/build/
+/android/app/build/
+/android/app/release/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+
+# Lainnya
+*.log
+.DS_Store
+Thumbs.db
