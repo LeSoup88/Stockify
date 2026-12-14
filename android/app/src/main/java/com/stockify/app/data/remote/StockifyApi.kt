@@ -1,21 +1,34 @@
 package com.stockify.app.data.remote
 
-import com.stockify.app.data.remote.dto.HealthDto
+import com.stockify.app.data.remote.dto.LoginRequest
+import com.stockify.app.data.remote.dto.RegisterRequest
+import com.stockify.app.model.AuthResult
+import com.stockify.app.model.Me
 import java.util.concurrent.TimeUnit
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 
 interface StockifyApi {
-    @GET("health")
-    suspend fun health(): HealthDto
+    @POST("auth/register")
+    suspend fun register(@Body body: RegisterRequest): AuthResult
+
+    @POST("auth/login")
+    suspend fun login(@Body body: LoginRequest): AuthResult
+
+    @GET("me")
+    suspend fun me(): Me
 }
 
-fun createStockifyApi(baseUrl: String): StockifyApi {
+fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {
     // Lebih lama dari bawaan, karena server yang lama diam butuh waktu untuk bangun.
     val client = OkHttpClient.Builder()
+        .addInterceptor(auth)
         .readTimeout(30, TimeUnit.SECONDS)
         .callTimeout(30, TimeUnit.SECONDS)
         .build()

@@ -29,7 +29,7 @@ class ApiException(
 }
 
 @Serializable
-private data class ErrorBody(
+internal data class ErrorBody(
     val code: String,
     val message: String,
     val details: JsonObject? = null,
@@ -49,12 +49,17 @@ suspend fun <T> apiCall(request: suspend () -> T): T = try {
     throw unknownError()
 }
 
-private fun HttpException.toApiException(): ApiException = try {
-    val body = apiJson.decodeFromString<ErrorBody>(response()?.errorBody()?.string().orEmpty())
-    ApiException(body.code, body.message, body.details)
+/** null = bukan format API kita, misalnya halaman error Vercel saat server gagal menyala. */
+internal fun parseError(body: String): ErrorBody? = try {
+    apiJson.decodeFromString<ErrorBody>(body)
 } catch (e: SerializationException) {
-    // Misalnya halaman error Vercel saat server gagal menyala.
-    unknownError()
+    null
+}
+
+private fun HttpException.toApiException(): ApiException = try {
+    parseError(response()?.errorBody()?.string().orEmpty())
+        ?.let { ApiException(it.code, it.message, it.details) }
+        ?: unknownError()
 } catch (e: IOException) {
     unknownError()
 }

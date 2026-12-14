@@ -1,0 +1,16 @@
+package com.stockify.app.model
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class User(val id: String, val name: String, val email: String, val avatarKey: String)
+
+@Serializable
+data class AuthResult(val token: String, val user: User)
+
+@Serializable
+data class ActiveHousehold(val id: String, val name: String, val role: String, val memberCount: Int)
+
+/** Jawaban GET /me. */
+@Serializable
+data class Me(val user: User, val activeHousehold: ActiveHousehold? = null)

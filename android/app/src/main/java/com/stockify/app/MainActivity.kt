@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.stockify.app.ui.health.HealthScreen
+import com.stockify.app.ui.navigation.AppNavigation
 import com.stockify.app.ui.theme.StockifyTheme
 
 class MainActivity : ComponentActivity() {
@@ -17,7 +17,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = light, navigationBarStyle = light)
         setContent {
             StockifyTheme {
-                HealthScreen()
+                AppNavigation()
             }
         }
     }

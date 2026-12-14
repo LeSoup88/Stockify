@@ -18,7 +18,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -131,3 +133,25 @@ internal object ThousandsTransformation : VisualTransformation {
         )
     }
 }
+
+@Composable
+fun PasswordField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Minimal 8 karakter",
+    error: String? = null,
+    imeAction: ImeAction = ImeAction.Done,
+    onDone: () -> Unit = {},
+) = StockifyTextField(
+    label = label,
+    value = value,
+    onValueChange = onValueChange,
+    modifier = modifier,
+    placeholder = placeholder,
+    error = error,
+    visualTransformation = PasswordVisualTransformation(),
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+    keyboardActions = KeyboardActions(onDone = { onDone() }),
+)
