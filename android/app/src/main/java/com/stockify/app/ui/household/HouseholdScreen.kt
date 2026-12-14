@@ -8,6 +8,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -126,7 +127,8 @@ private fun InviteCode(household: Household) {
             },
             style = MaterialTheme.typography.displaySmall.copy(letterSpacing = 4.sp),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Turun ke baris baru kalau huruf besar, supaya kata tidak terpotong.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CodeButton("Salin", R.drawable.ic_copy, primary = false, Modifier.weight(1f)) {
                 copy(context, household.inviteCode)
             }
@@ -180,7 +182,7 @@ private fun MemberRow(member: Member, isMe: Boolean) {
             if (isMe) "${member.name} (kamu)" else member.name,
             Modifier.weight(1f),
             style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (member.role == OWNER) {

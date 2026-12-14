@@ -1,13 +1,16 @@
 package com.stockify.app.ui.household
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.ErrorState
 import com.stockify.app.ui.components.InfoBox
@@ -54,13 +57,23 @@ fun ManageHouseholdScreen(onBack: () -> Unit, onRemoved: () -> Unit) {
                 ),
                 keyboardActions = KeyboardActions(onDone = { viewModel.rename() }),
             )
-            PrimaryButton("Simpan nama", viewModel::rename, enabled = !viewModel.busy)
+            PrimaryButton(
+                "Simpan nama",
+                viewModel::rename,
+                Modifier.padding(top = 12.dp),
+                enabled = !viewModel.busy,
+            )
         }
         SummaryCard {
             Text("Kode undangan", style = MaterialTheme.typography.titleMedium)
             Text(household.inviteCode, style = MaterialTheme.typography.displaySmall)
             Text("Kode lama langsung tidak berlaku.", style = MaterialTheme.typography.bodySmall)
-            SecondaryButton("Reset kode", viewModel::resetCode, enabled = !viewModel.busy)
+            SecondaryButton(
+                "Reset kode",
+                viewModel::resetCode,
+                Modifier.padding(top = 12.dp),
+                enabled = !viewModel.busy,
+            )
         }
     }
 }

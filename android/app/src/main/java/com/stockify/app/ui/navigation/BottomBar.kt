@@ -21,10 +21,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.stockify.app.R
 import com.stockify.app.ui.theme.StockifyColors
@@ -40,7 +43,7 @@ enum class Tab(val route: String, val label: String, @DrawableRes val icon: Int)
 @Composable
 fun BottomBar(current: String, solo: Boolean, onSelect: (Tab) -> Unit, onAdd: () -> Unit) {
     Box(
-        Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+        Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 16.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         Surface(
@@ -48,13 +51,18 @@ fun BottomBar(current: String, solo: Boolean, onSelect: (Tab) -> Unit, onAdd: ()
             shape = CircleShape,
             color = MaterialTheme.colorScheme.inverseSurface,
         ) {
-            Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                TabItem(Tab.STOCK, current, onSelect)
-                TabItem(Tab.SHOPPING, current, onSelect)
+            Row(Modifier.heightIn(min = 72.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Dua sisi sama lebar, supaya tombol + tetap di tengah juga saat solo.
+                Row(Modifier.weight(1f)) {
+                    TabItem(Tab.STOCK, current, onSelect)
+                    TabItem(Tab.SHOPPING, current, onSelect)
+                }
                 // Tempat di bawah tombol +.
                 Box(Modifier.size(64.dp))
-                if (!solo) TabItem(Tab.BALANCE, current, onSelect)
-                TabItem(Tab.HOUSEHOLD, current, onSelect)
+                Row(Modifier.weight(1f)) {
+                    if (!solo) TabItem(Tab.BALANCE, current, onSelect)
+                    TabItem(Tab.HOUSEHOLD, current, onSelect)
+                }
             }
         }
         FilledIconButton(
@@ -80,6 +88,10 @@ private fun RowScope.TabItem(tab: Tab, current: String, onSelect: (Tab) -> Unit)
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(tab.icon), contentDescription = null, tint = color)
-        Text(tab.label, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        // Lebar bar tetap, jadi label tidak ikut membesar (kalau ikut, terpotong).
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, 1f))) {
+            Text(tab.label, color = color, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
     }
 }
