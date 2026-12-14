@@ -10,4 +10,5 @@ it('main.ts selesai dimuat walaupun listen() dicegat seperti di Vercel', async (
   await import('../src/main.js');
   await vi.waitFor(() => expect(listen).toHaveBeenCalled(), 5_000);
   listen.mockRestore();
-});
+  // Memuat seluruh server bisa lama saat berkas tes lain berjalan bersamaan.
+}, 30_000);
