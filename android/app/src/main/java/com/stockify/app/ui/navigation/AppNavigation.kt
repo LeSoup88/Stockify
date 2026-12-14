@@ -1,7 +1,14 @@
 package com.stockify.app.ui.navigation
 
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import android.widget.Toast
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.stockify.app.R
+import com.stockify.app.ui.household.HouseholdScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +40,14 @@ object Routes {
 private fun NavHostController.restartAt(route: String) =
     navigate(route) { popUpTo(graph.id) { inclusive = true } }
 
+/** Stok menjadi dasar: tombol kembali dari tab lain pulang ke sana, lalu keluar aplikasi. */
+private fun NavHostController.openTab(tab: Tab) =
+    navigate(tab.route) {
+        popUpTo(Tab.STOCK.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+
 @Composable
 fun AppNavigation() {
     val container = (LocalContext.current.applicationContext as StockifyApp).container
@@ -44,16 +59,52 @@ fun AppNavigation() {
     val loggedIn = current.token != null
     val start = remember { if (loggedIn) Routes.GATE else Routes.LOGIN }
 
-    // Tiap layar mengurus sendiri jaraknya dari bar sistem.
-    Surface(color = MaterialTheme.colorScheme.background) {
-        NavHost(navController, startDestination = start) {
+    val me by container.accountRepository.me.collectAsStateWithLifecycle()
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    val context = LocalContext.current
+
+    // Tiap layar mengurus sendiri jaraknya dari bar sistem; Scaffold hanya untuk bar bawah.
+    Scaffold(
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (Tab.entries.any { it.route == route }) {
+                BottomBar(
+                    current = route.orEmpty(),
+                    solo = (me?.activeHousehold?.memberCount ?: 1) <= 1,
+                    onSelect = { tab -> navController.openTab(tab) },
+                    onAdd = {
+                        // Menu Tambah (N1) dibuat di task 2.6.
+                        Toast.makeText(context, "Menu tambah belum tersedia.", Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController,
+            startDestination = start,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
             composable(Routes.LOGIN) {
                 LoginScreen(current.expired, onRegister = { navController.navigate(Routes.REGISTER) })
             }
             composable(Routes.REGISTER) { RegisterScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.GATE) {
-                // Layar utama menyusul di 1.5; sementara semua kembali ke Mulai.
-                GateScreen(onReady = { navController.restartAt(Routes.START) })
+                GateScreen(onReady = { me ->
+                    navController.restartAt(if (me.activeHousehold == null) Routes.START else Tab.STOCK.route)
+                })
+            }
+            composable(Tab.STOCK.route) {
+                ComingSoonScreen("Stok Rumah", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_box)
+            }
+            composable(Tab.SHOPPING.route) {
+                ComingSoonScreen("Belanja", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_shopping_cart)
+            }
+            composable(Tab.BALANCE.route) {
+                ComingSoonScreen("Saldo", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_wallet)
+            }
+            composable(Tab.HOUSEHOLD.route) {
+                HouseholdScreen(onRemoved = { navController.restartAt(Routes.GATE) })
             }
             composable(Routes.START) {
                 StartScreen(

@@ -46,4 +46,6 @@ internal val StockifyColorScheme = lightColorScheme(
 object StockifyColors {
     val Placeholder = Color(0xFF757575)
     val Skeleton = Color(0xFFE3E1DF)
+    val NavActive = Color(0xFF5182EF)
+    val NavInactive = Color(0xFFC9C9CE)
 }

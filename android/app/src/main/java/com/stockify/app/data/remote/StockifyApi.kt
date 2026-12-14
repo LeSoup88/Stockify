@@ -16,6 +16,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 interface StockifyApi {
     @POST("auth/register")
@@ -29,6 +30,9 @@ interface StockifyApi {
 
     @POST("households")
     suspend fun createHousehold(@Body body: HouseholdNameRequest): Household
+
+    @GET("households/{id}")
+    suspend fun household(@Path("id") id: String): Household
 
     @POST("households/join")
     suspend fun joinHousehold(@Body body: JoinRequest): Household
