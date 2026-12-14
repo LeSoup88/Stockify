@@ -7,6 +7,7 @@ import com.stockify.app.data.remote.dto.LoginRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
 import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.AuthResult
+import com.stockify.app.model.Catalog
 import com.stockify.app.model.Household
 import com.stockify.app.model.InviteCodeResult
 import com.stockify.app.model.Me
@@ -45,6 +46,9 @@ interface StockifyApi {
 
     @POST("households/{id}/invite-code")
     suspend fun resetInviteCode(@Path("id") id: String): InviteCodeResult
+
+    @GET("catalog")
+    suspend fun catalog(): Catalog
 
     @POST("households")
     suspend fun createHousehold(@Body body: HouseholdNameRequest): Household

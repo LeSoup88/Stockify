@@ -37,7 +37,7 @@ import com.stockify.app.ui.components.StockifyTextField
 
 /** E4. */
 @Composable
-fun ProfileScreen(onBack: () -> Unit, onPassword: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, onAvatar: () -> Unit, onPassword: () -> Unit) {
     val viewModel = appViewModel { ProfileViewModel(it.accountRepository) }
     val me by viewModel.me.collectAsStateWithLifecycle()
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
@@ -65,6 +65,8 @@ fun ProfileScreen(onBack: () -> Unit, onPassword: () -> Unit) {
         Surface(shape = MaterialTheme.shapes.large) {
             Column {
                 MenuRow(R.drawable.ic_pencil, "Ubah nama") { viewModel.newName = user.name }
+                HorizontalDivider(color = MaterialTheme.colorScheme.background)
+                MenuRow(R.drawable.ic_user, "Ganti avatar", onAvatar)
                 HorizontalDivider(color = MaterialTheme.colorScheme.background)
                 MenuRow(R.drawable.ic_lock, "Ganti password", onPassword)
             }

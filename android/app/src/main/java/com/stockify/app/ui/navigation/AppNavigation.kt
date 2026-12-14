@@ -15,6 +15,7 @@ import com.stockify.app.data.remote.ApiException
 import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.household.HouseholdScreen
 import com.stockify.app.ui.household.ManageHouseholdScreen
+import com.stockify.app.ui.profile.AvatarScreen
 import com.stockify.app.ui.profile.PasswordScreen
 import com.stockify.app.ui.profile.ProfileScreen
 import kotlinx.coroutines.launch
@@ -46,6 +47,7 @@ object Routes {
     const val MANAGE_HOUSEHOLD = "household/manage"
     const val PROFILE = "profile"
     const val PASSWORD = "profile/password"
+    const val AVATAR = "profile/avatar"
 }
 
 /** Pindah ke [route] dan membuang semua layar sebelumnya beserta ViewModel-nya. */
@@ -150,7 +152,11 @@ fun AppNavigation() {
                     ProfileScreen(
                         onBack = { navController.popBackStack() },
                         onPassword = { navController.navigate(Routes.PASSWORD) },
+                        onAvatar = { navController.navigate(Routes.AVATAR) },
                     )
+                }
+                composable(Routes.AVATAR) {
+                    AvatarScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.PASSWORD) {
                     PasswordScreen(onBack = { navController.popBackStack() })

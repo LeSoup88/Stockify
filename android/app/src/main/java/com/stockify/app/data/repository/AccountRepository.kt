@@ -33,6 +33,10 @@ class AccountRepository(private val api: StockifyApi, private val sessionStore: 
 
     suspend fun rename(name: String) = update(UpdateMeRequest(name = name))
 
+    suspend fun changeAvatar(avatarKey: String) = update(UpdateMeRequest(avatarKey = avatarKey))
+
+    suspend fun avatars() = apiCall { api.catalog() }.avatars
+
     private suspend fun update(request: UpdateMeRequest) {
         val user = apiCall { api.updateMe(request) }.user
         _me.value = _me.value?.copy(user = user)
