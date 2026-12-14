@@ -226,3 +226,12 @@ model Settlement {
 
   @@map("settlements")
 }
+
+/// Hitungan percobaan login dan kode undangan.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @map("reset_at") @db.Timestamptz(6)
+
+  @@map("rate_limits")
+}

@@ -48,7 +48,7 @@ describe('constraint ERD', () => {
       VALUES ('${householdId}', 1, ${owner ? `'${owner}'` : 'NULL'}, '${ani}',
         '${name}', 'egg', '${status}', ${tracked})`);
   const itemId = async (name: string) =>
-    (await db.item.findFirstOrThrow({ where: { name } })).id;
+    (await db.item.findFirstOrThrow({ where: { name, householdId: kos } })).id;
   const entry = (item: string | null, name: string | null) =>
     run(`INSERT INTO shopping_list_entries (household_id, item_id, name, created_by)
       VALUES ('${kos}', ${item ? `'${item}'` : 'NULL'}, ${name ? `'${name}'` : 'NULL'}, '${ani}')`);

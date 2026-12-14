@@ -6,6 +6,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/app.setup.js';
 import { AppError } from '../src/common/app-error.js';
+import { Public } from '../src/common/auth.guard.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
 class LineDto {
@@ -22,6 +23,7 @@ class BodyDto {
   lines: LineDto[];
 }
 
+@Public()
 @Controller('test')
 class TestController {
   @Post()
