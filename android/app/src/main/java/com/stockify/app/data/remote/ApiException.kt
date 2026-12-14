@@ -53,7 +53,7 @@ private fun HttpException.toApiException(): ApiException = try {
     val body = apiJson.decodeFromString<ErrorBody>(response()?.errorBody()?.string().orEmpty())
     ApiException(body.code, body.message, body.details)
 } catch (e: SerializationException) {
-    // Misalnya halaman HTML dari Render saat server gagal menyala.
+    // Misalnya halaman error Vercel saat server gagal menyala.
     unknownError()
 } catch (e: IOException) {
     unknownError()

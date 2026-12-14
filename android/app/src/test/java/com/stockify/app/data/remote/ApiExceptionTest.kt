@@ -47,7 +47,7 @@ class ApiExceptionTest {
     }
 
     @Test
-    fun `halaman HTML dari Render menjadi UNKNOWN_ERROR`() = runTest {
+    fun `halaman HTML dari Vercel menjadi UNKNOWN_ERROR`() = runTest {
         assertEquals(ApiException.UNKNOWN_ERROR, errorFrom(http(502, "<html>Bad Gateway</html>")).code)
         assertEquals(ApiException.UNKNOWN_ERROR, errorFrom(http(503, "")).code)
     }

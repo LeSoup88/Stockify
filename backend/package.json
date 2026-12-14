@@ -8,7 +8,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "generate": "prisma generate",
+    "postinstall": "prisma generate",
     "build": "prisma generate && nest build",
     "db:setup": "prisma migrate deploy && prisma db seed",
     "start": "nest start",
@@ -23,8 +23,10 @@
     "@nestjs/platform-express": "^12.6.3",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@vercel/functions": "^4.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
@@ -34,6 +36,7 @@
     "@nestjs/testing": "^12.6.3",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
     "embedded-postgres": "^17.12.0-beta.19",
     "oxlint": "^1.97.0",

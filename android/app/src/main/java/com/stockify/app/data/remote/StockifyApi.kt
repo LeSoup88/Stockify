@@ -14,10 +14,10 @@ interface StockifyApi {
 }
 
 fun createStockifyApi(baseUrl: String): StockifyApi {
-    // Server Render gratis butuh sekitar satu menit untuk bangun.
+    // Lebih lama dari bawaan, karena server yang lama diam butuh waktu untuk bangun.
     val client = OkHttpClient.Builder()
-        .readTimeout(75, TimeUnit.SECONDS)
-        .callTimeout(75, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(30, TimeUnit.SECONDS)
         .build()
     return Retrofit.Builder()
         .baseUrl(baseUrl)
