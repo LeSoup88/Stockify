@@ -41,7 +41,7 @@ describe('household', () => {
     expect(items.find((i) => i.name === 'Sabun')).toMatchObject({ quantity: null, unit: null });
 
     const me = await get(ani, '/me').expect(200);
-    expect(me.body.activeHousehold).toEqual({ id: house.id, name: 'Kos Melati', role: 'owner', memberCount: 1 });
+    expect(me.body.activeHousehold).toEqual({ id: house.id, name: 'Kos Melati', role: 'owner', memberCount: 1, showBalances: false });
   });
 
   it('dua akun berada di satu household lewat kode, huruf kecil diterima', async () => {

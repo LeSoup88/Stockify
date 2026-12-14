@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { compare, hash, hashSync } from 'bcryptjs';
+import { hasOpenBalance } from '../balances/open-balances.js';
 import { AVATARS } from '../catalog/catalog.js';
 import { AppError } from '../common/app-error.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
@@ -76,13 +77,17 @@ export class AuthService {
         },
       },
     });
+    const memberCount = membership?.household._count.members ?? 0;
     return {
       user: publicUser(user),
       activeHousehold: membership && {
         id: membership.householdId,
         name: membership.household.name,
         role: membership.role,
-        memberCount: membership.household._count.members,
+        memberCount,
+        // Tab Saldo hilang untuk pengguna solo, kecuali masih ada urusan dengan mantan anggota.
+        showBalances:
+          memberCount > 1 || (await hasOpenBalance(this.prisma, membership.householdId, user.id)),
       },
       // Diisi di tahap 5 (B22), setelah saldo ada.
       outstandingHouseholds: [],

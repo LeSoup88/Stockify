@@ -224,6 +224,11 @@ describe('constraint ERD', () => {
   });
 
   it('menghapus household menghapus semua isinya', async () => {
+    // Tes lain memakai database yang sama, jadi hanya baris milik household ini yang dihitung.
+    const purchases = await db.purchase.findMany({ where: { householdId: kos } });
+    const ofKos = `purchase_id IN (${purchases.map(({ id }) => `'${id}'`).join()})`;
+    expect(await count('purchase_items', ofKos)).toBeGreaterThan(0);
+    expect(await count('purchase_shares', ofKos)).toBeGreaterThan(0);
     await db.household.delete({ where: { id: kos } });
     for (const table of [
       'household_members',
@@ -234,8 +239,8 @@ describe('constraint ERD', () => {
     ]) {
       expect(await count(table, `household_id = '${kos}'`)).toBe(0);
     }
-    expect(await count('purchase_items', 'true')).toBe(0);
-    expect(await count('purchase_shares', 'true')).toBe(0);
+    expect(await count('purchase_items', ofKos)).toBe(0);
+    expect(await count('purchase_shares', ofKos)).toBe(0);
     expect(await count('household_members', `household_id = '${lain}'`)).toBe(1);
   });
 });

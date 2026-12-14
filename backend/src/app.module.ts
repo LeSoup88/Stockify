@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module.js';
+import { BalancesModule } from './balances/balances.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { HealthModule } from './health/health.module.js';
 import { HouseholdsModule } from './households/households.module.js';
@@ -17,6 +18,7 @@ import { ShoppingListModule } from './shopping-list/shopping-list.module.js';
     ItemsModule,
     ShoppingListModule,
     PurchasesModule,
+    BalancesModule,
     HealthModule,
   ],
 })
