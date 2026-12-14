@@ -16,4 +16,18 @@ fun newPasswordError(password: String) = when {
     else -> null
 }
 
+/** Tanpa 0, O, 1, I, sama dengan server. */
+private const val INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const val INVITE_LENGTH = 6
+
+/** Huruf kecil diterima; karakter di luar daftar kode dibuang saat diketik atau ditempel. */
+fun cleanInviteCode(input: String) =
+    input.uppercase().filter { it in INVITE_ALPHABET }.take(INVITE_LENGTH)
+
+fun inviteCodeError(code: String) =
+    "Kode undangan terdiri dari 6 huruf atau angka.".takeIf { code.length != INVITE_LENGTH }
+
+fun householdNameError(name: String) =
+    "Nama household harus 1–50 karakter.".takeIf { name.trim().length !in 1..50 }
+
 fun requiredError(value: String) = "Wajib diisi.".takeIf { value.isEmpty() }

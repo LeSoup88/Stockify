@@ -1,8 +1,11 @@
 package com.stockify.app.data.remote
 
+import com.stockify.app.data.remote.dto.HouseholdNameRequest
+import com.stockify.app.data.remote.dto.JoinRequest
 import com.stockify.app.data.remote.dto.LoginRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
 import com.stockify.app.model.AuthResult
+import com.stockify.app.model.Household
 import com.stockify.app.model.Me
 import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
@@ -23,6 +26,12 @@ interface StockifyApi {
 
     @GET("me")
     suspend fun me(): Me
+
+    @POST("households")
+    suspend fun createHousehold(@Body body: HouseholdNameRequest): Household
+
+    @POST("households/join")
+    suspend fun joinHousehold(@Body body: JoinRequest): Household
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {

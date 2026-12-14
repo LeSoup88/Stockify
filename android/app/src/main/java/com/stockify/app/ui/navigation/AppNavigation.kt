@@ -16,11 +16,17 @@ import com.stockify.app.StockifyApp
 import com.stockify.app.data.local.Session
 import com.stockify.app.ui.auth.LoginScreen
 import com.stockify.app.ui.auth.RegisterScreen
+import com.stockify.app.ui.start.CreateHouseholdScreen
+import com.stockify.app.ui.start.JoinHouseholdScreen
+import com.stockify.app.ui.start.StartScreen
 
 object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val GATE = "gate"
+    const val START = "start"
+    const val CREATE_HOUSEHOLD = "start/create"
+    const val JOIN_HOUSEHOLD = "start/join"
 }
 
 /** Pindah ke [route] dan membuang semua layar sebelumnya beserta ViewModel-nya. */
@@ -46,8 +52,26 @@ fun AppNavigation() {
             }
             composable(Routes.REGISTER) { RegisterScreen(onBack = { navController.popBackStack() }) }
             composable(Routes.GATE) {
-                // Sementara, sampai layar household dibuat (1.4).
-                GateScreen(onReady = {})
+                // Layar utama menyusul di 1.5; sementara semua kembali ke Mulai.
+                GateScreen(onReady = { navController.restartAt(Routes.START) })
+            }
+            composable(Routes.START) {
+                StartScreen(
+                    onCreate = { navController.navigate(Routes.CREATE_HOUSEHOLD) },
+                    onJoin = { navController.navigate(Routes.JOIN_HOUSEHOLD) },
+                )
+            }
+            composable(Routes.CREATE_HOUSEHOLD) {
+                CreateHouseholdScreen(
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.restartAt(Routes.GATE) },
+                )
+            }
+            composable(Routes.JOIN_HOUSEHOLD) {
+                JoinHouseholdScreen(
+                    onBack = { navController.popBackStack() },
+                    onDone = { navController.restartAt(Routes.GATE) },
+                )
             }
         }
     }

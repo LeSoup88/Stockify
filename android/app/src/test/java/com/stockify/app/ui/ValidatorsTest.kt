@@ -1,5 +1,6 @@
 package com.stockify.app.ui
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -15,5 +16,14 @@ class ValidatorsTest {
         assertNull(newPasswordError("12345678"))
         assertNotNull(newPasswordError("1234567"))
         assertNotNull(newPasswordError("é".repeat(37)))
+    }
+
+    @Test
+    fun `kode undangan dibersihkan saat diketik atau ditempel`() {
+        assertEquals("K7MX2P", cleanInviteCode(" k7mx-2p "))
+        assertEquals("ABC", cleanInviteCode("a0bO1cI"))
+        assertEquals("ABCDEF", cleanInviteCode("abcdefgh"))
+        assertNotNull(inviteCodeError("ABC"))
+        assertNull(inviteCodeError("ABCDEF"))
     }
 }
