@@ -5,8 +5,17 @@ import { HealthModule } from './health/health.module.js';
 import { HouseholdsModule } from './households/households.module.js';
 import { ItemsModule } from './items/items.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { ShoppingListModule } from './shopping-list/shopping-list.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, CatalogModule, HouseholdsModule, ItemsModule, HealthModule],
+  imports: [
+    PrismaModule,
+    AuthModule,
+    CatalogModule,
+    HouseholdsModule,
+    ItemsModule,
+    ShoppingListModule,
+    HealthModule,
+  ],
 })
 export class AppModule {}
