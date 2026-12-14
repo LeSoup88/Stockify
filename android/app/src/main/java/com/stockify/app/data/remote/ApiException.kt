@@ -35,6 +35,9 @@ internal data class ErrorBody(
     val details: JsonObject? = null,
 )
 
+/** Kode dari server: bukan anggota household ini (lagi). */
+const val HOUSEHOLD_NOT_FOUND = "HOUSEHOLD_NOT_FOUND"
+
 /** Menjalankan request dan mengubah semua kegagalannya menjadi [ApiException]. */
 suspend fun <T> apiCall(request: suspend () -> T): T = try {
     request()

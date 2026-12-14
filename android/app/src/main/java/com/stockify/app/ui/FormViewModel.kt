@@ -37,6 +37,10 @@ abstract class FormViewModel : ViewModel() {
     var fieldErrors by mutableStateOf(emptyMap<String, String>())
         private set
 
+    fun clearError() {
+        error = null
+    }
+
     /** [checks]: field ke pesan error, null = lolos. Server tetap memeriksa ulang. */
     protected fun submit(vararg checks: Pair<String, String?>, request: suspend () -> Unit) {
         if (busy) return

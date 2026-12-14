@@ -42,10 +42,17 @@ internal val StockifyColorScheme = lightColorScheme(
     onErrorContainer = Color(0xFF991B1B),
 )
 
+/** Warna satu status barang (DESIGN bagian 2). */
+class StatusColors(val container: Color, val text: Color, val dot: Color)
+
 /** Warna yang tidak punya padanan di Material 3. */
 object StockifyColors {
     val Placeholder = Color(0xFF757575)
     val Skeleton = Color(0xFFE3E1DF)
     val NavActive = Color(0xFF5182EF)
     val NavInactive = Color(0xFFC9C9CE)
+
+    val Safe = StatusColors(container = Color(0xFFDCFCE7), text = Color(0xFF166534), dot = Color(0xFF16A34A))
+    val Low = StatusColors(container = Color(0xFFFEF3C7), text = Color(0xFF92400E), dot = Color(0xFFD97706))
+    val Empty = StatusColors(container = Color(0xFFFEE2E2), text = Color(0xFF991B1B), dot = Color(0xFFDC2626))
 }

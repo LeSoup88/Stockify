@@ -1,6 +1,8 @@
 package com.stockify.app.data.repository
 
 import com.stockify.app.data.local.SessionStore
+import com.stockify.app.data.remote.ApiException
+import com.stockify.app.data.remote.HOUSEHOLD_NOT_FOUND
 import com.stockify.app.data.remote.StockifyApi
 import com.stockify.app.data.remote.apiCall
 import com.stockify.app.data.remote.dto.ChangePasswordRequest
@@ -30,6 +32,10 @@ class AccountRepository(private val api: StockifyApi, private val sessionStore: 
     }
 
     suspend fun refreshMe(): Me = apiCall { api.me() }.also { _me.value = it }
+
+    /** ID household aktif. Belum punya household = error yang sama dengan dari server. */
+    suspend fun householdId(): String = (me.value ?: refreshMe()).activeHousehold?.id
+        ?: throw ApiException(HOUSEHOLD_NOT_FOUND, "Kamu belum punya household.")
 
     suspend fun rename(name: String) = update(UpdateMeRequest(name = name))
 

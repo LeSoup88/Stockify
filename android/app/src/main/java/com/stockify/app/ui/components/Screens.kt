@@ -101,7 +101,10 @@ fun InfoBox(text: String, modifier: Modifier = Modifier, isError: Boolean = fals
         contentColor = if (isError) colors.onErrorContainer else colors.onSecondaryContainer,
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(painterResource(R.drawable.ic_circle_alert), contentDescription = null)
+            Icon(
+                painterResource(if (isError) R.drawable.ic_circle_alert else R.drawable.ic_info),
+                contentDescription = null,
+            )
             Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,9 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,43 +34,23 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.stockify.app.R
 import com.stockify.app.model.Household
 import com.stockify.app.model.Member
 import com.stockify.app.model.OWNER
 import com.stockify.app.model.User
+import com.stockify.app.ui.TabScreen
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.Avatar
-import com.stockify.app.ui.components.ErrorState
-import com.stockify.app.ui.components.LoadingState
-import com.stockify.app.ui.components.ScreenColumn
 import com.stockify.app.ui.components.SummaryCard
 
 /** E1. Tombol keluar menyusul di tahap 5. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HouseholdScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onManage: () -> Unit) {
     val viewModel = appViewModel { HouseholdViewModel(it.accountRepository, it.householdRepository) }
-    LifecycleResumeEffect(Unit) {
-        viewModel.load()
-        onPauseOrDispose {}
-    }
-    LaunchedEffect(viewModel.removed) { if (viewModel.removed) onRemoved() }
-
-    PullToRefreshBox(isRefreshing = viewModel.refreshing, onRefresh = { viewModel.load(pulled = true) }) {
-        ScreenColumn {
-            val household = viewModel.household
-            val error = viewModel.error
-            when {
-                household != null -> {
-                    error?.let { ErrorState(it, onRetry = { viewModel.load() }) }
-                    Content(household, viewModel.me?.user, onProfile, onManage)
-                }
-                error != null -> ErrorState(error, onRetry = { viewModel.load() })
-                else -> LoadingState()
-            }
-        }
+    val household = viewModel.household
+    TabScreen(viewModel, loaded = household != null, onRemoved = onRemoved) {
+        household?.let { Content(it, viewModel.me?.user, onProfile, onManage) }
     }
 }
 

@@ -7,6 +7,8 @@ import com.stockify.app.data.remote.authInterceptor
 import com.stockify.app.data.remote.createStockifyApi
 import com.stockify.app.data.repository.AccountRepository
 import com.stockify.app.data.repository.HouseholdRepository
+import com.stockify.app.data.repository.ItemRepository
+import com.stockify.app.data.repository.ShoppingListRepository
 
 private val Context.dataStore by preferencesDataStore("session")
 
@@ -17,4 +19,6 @@ class AppContainer(context: Context) {
 
     val accountRepository = AccountRepository(api, sessionStore)
     val householdRepository = HouseholdRepository(api)
+    val itemRepository = ItemRepository(api)
+    val shoppingListRepository = ShoppingListRepository(api)
 }

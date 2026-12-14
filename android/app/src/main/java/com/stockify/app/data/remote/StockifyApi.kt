@@ -1,16 +1,21 @@
 package com.stockify.app.data.remote
 
 import com.stockify.app.data.remote.dto.ChangePasswordRequest
+import com.stockify.app.data.remote.dto.CreateEntryRequest
 import com.stockify.app.data.remote.dto.HouseholdNameRequest
 import com.stockify.app.data.remote.dto.JoinRequest
 import com.stockify.app.data.remote.dto.LoginRequest
+import com.stockify.app.data.remote.dto.QuantityRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
+import com.stockify.app.data.remote.dto.StatusRequest
 import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.AuthResult
 import com.stockify.app.model.Catalog
 import com.stockify.app.model.Household
 import com.stockify.app.model.InviteCodeResult
+import com.stockify.app.model.Item
 import com.stockify.app.model.Me
+import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.TokenResult
 import com.stockify.app.model.UserResult
 import java.util.concurrent.TimeUnit
@@ -23,6 +28,7 @@ import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 interface StockifyApi {
@@ -58,6 +64,21 @@ interface StockifyApi {
 
     @POST("households/join")
     suspend fun joinHousehold(@Body body: JoinRequest): Household
+
+    @GET("households/{h}/items")
+    suspend fun items(@Path("h") householdId: String): List<Item>
+
+    @PUT("households/{h}/items/{id}/status")
+    suspend fun setItemStatus(@Path("h") householdId: String, @Path("id") id: String, @Body body: StatusRequest): Item
+
+    @PUT("households/{h}/items/{id}/quantity")
+    suspend fun setItemQuantity(@Path("h") householdId: String, @Path("id") id: String, @Body body: QuantityRequest): Item
+
+    @POST("households/{h}/items/{id}/use")
+    suspend fun useItem(@Path("h") householdId: String, @Path("id") id: String): Item
+
+    @POST("households/{h}/shopping-list")
+    suspend fun createEntry(@Path("h") householdId: String, @Body body: CreateEntryRequest): ShoppingEntry
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {

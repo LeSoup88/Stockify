@@ -36,6 +36,7 @@ import com.stockify.app.ui.auth.RegisterScreen
 import com.stockify.app.ui.start.CreateHouseholdScreen
 import com.stockify.app.ui.start.JoinHouseholdScreen
 import com.stockify.app.ui.start.StartScreen
+import com.stockify.app.ui.stock.StockScreen
 
 object Routes {
     const val LOGIN = "login"
@@ -127,7 +128,10 @@ fun AppNavigation() {
                     })
                 }
                 composable(Tab.STOCK.route) {
-                    ComingSoonScreen("Stok Rumah", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_box)
+                    StockScreen(
+                        onRemoved = { navController.restartAt(Routes.GATE) },
+                        onProfile = { navController.navigate(Routes.PROFILE) },
+                    )
                 }
                 composable(Tab.SHOPPING.route) {
                     ComingSoonScreen("Belanja", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_shopping_cart)
