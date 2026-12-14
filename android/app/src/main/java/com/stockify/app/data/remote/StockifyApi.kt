@@ -5,6 +5,7 @@ import com.stockify.app.data.remote.dto.CreateEntryRequest
 import com.stockify.app.data.remote.dto.HouseholdNameRequest
 import com.stockify.app.data.remote.dto.JoinRequest
 import com.stockify.app.data.remote.dto.LoginRequest
+import com.stockify.app.data.remote.dto.PurchaseRequest
 import com.stockify.app.data.remote.dto.QuantityRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
 import com.stockify.app.data.remote.dto.StatusRequest
@@ -15,6 +16,7 @@ import com.stockify.app.model.Household
 import com.stockify.app.model.InviteCodeResult
 import com.stockify.app.model.Item
 import com.stockify.app.model.Me
+import com.stockify.app.model.Purchase
 import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.TokenResult
 import com.stockify.app.model.UserResult
@@ -102,6 +104,9 @@ interface StockifyApi {
 
     @DELETE("households/{h}/shopping-list/{id}/claim")
     suspend fun unclaimEntry(@Path("h") householdId: String, @Path("id") id: String): ShoppingEntry
+
+    @POST("households/{h}/purchases")
+    suspend fun createPurchase(@Path("h") householdId: String, @Body body: PurchaseRequest): Purchase
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {

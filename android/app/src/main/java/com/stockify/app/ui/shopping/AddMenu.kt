@@ -14,10 +14,10 @@ import androidx.compose.ui.unit.dp
 import com.stockify.app.R
 import com.stockify.app.ui.components.MenuRow
 
-/** N1. Catat pembelian diaktifkan di tahap 3, bersama layar C2. */
+/** N1. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddMenu(onDismiss: () -> Unit, onAddItem: () -> Unit, onAddEntry: () -> Unit) {
+fun AddMenu(onDismiss: () -> Unit, onAddItem: () -> Unit, onAddEntry: () -> Unit, onPurchase: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -37,7 +37,7 @@ fun AddMenu(onDismiss: () -> Unit, onAddItem: () -> Unit, onAddEntry: () -> Unit
                     onClick = onAddEntry,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.background)
-                MenuRow(R.drawable.ic_receipt_text, "Catat pembelian", "Segera hadir", enabled = false, onClick = {})
+                MenuRow(R.drawable.ic_receipt_text, "Catat pembelian", "Struk belanja dan patungannya", onClick = onPurchase)
             }
         }
     }

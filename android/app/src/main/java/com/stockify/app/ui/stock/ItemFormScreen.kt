@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.stockify.app.model.Catalog
 import com.stockify.app.model.Suggestion
@@ -50,11 +49,11 @@ import com.stockify.app.ui.components.InfoBox
 import com.stockify.app.ui.components.LoadingState
 import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.components.PrimaryButton
+import com.stockify.app.ui.components.QuantityField
 import com.stockify.app.ui.components.ScreenColumn
 import com.stockify.app.ui.components.Segmented
 import com.stockify.app.ui.components.StockifyCard
 import com.stockify.app.ui.components.StockifyTextField
-import com.stockify.app.ui.components.digitsOnly
 import com.stockify.app.ui.components.itemIcon
 
 /** B3. Scan barcode menyusul di tahap 6. */
@@ -260,11 +259,11 @@ private fun Tracking(viewModel: ItemFormViewModel, units: List<String>) {
         }
     }
     if (!viewModel.tracked) return
-    NumberField("Jumlah sekarang", viewModel.quantity, { viewModel.quantity = it }, viewModel.fieldErrors["quantity"])
+    QuantityField("Jumlah sekarang", viewModel.quantity, { viewModel.quantity = it }, viewModel.fieldErrors["quantity"])
     Section("Satuan") {
         ChoiceGrid(units.map { it to it }, viewModel.unit, onSelect = { viewModel.unit = it })
     }
-    NumberField(
+    QuantityField(
         "Batas minimum",
         viewModel.lowThreshold,
         { viewModel.lowThreshold = it },
@@ -272,20 +271,3 @@ private fun Tracking(viewModel: ItemFormViewModel, units: List<String>) {
         hint = "Jika sisanya segini atau kurang, barang dianggap Hampir Habis.",
     )
 }
-
-@Composable
-private fun NumberField(
-    label: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    error: String?,
-    hint: String? = null,
-) = StockifyTextField(
-    label,
-    value,
-    { onValueChange(digitsOnly(it).take(4)) },
-    placeholder = "0",
-    hint = hint,
-    error = error,
-    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-)

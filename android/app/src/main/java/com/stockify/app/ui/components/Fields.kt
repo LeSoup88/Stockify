@@ -108,6 +108,26 @@ fun MoneyField(
     )
 }
 
+/** Field jumlah barang, maksimal 4 digit. */
+@Composable
+fun QuantityField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    error: String?,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+) = StockifyTextField(
+    label,
+    value,
+    { onValueChange(digitsOnly(it).take(4)) },
+    modifier,
+    placeholder = "0",
+    hint = hint,
+    error = error,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+)
+
 /** Maksimal 10 digit, cukup untuk batas total struk Rp1.000.000.000. */
 internal fun digitsOnly(input: String) =
     input.filter { it in '0'..'9' }.trimStart('0').take(10)

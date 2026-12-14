@@ -42,6 +42,11 @@ abstract class FormViewModel : ViewModel() {
         fieldErrors = emptyMap()
     }
 
+    /** Isiannya sedang diperbaiki, jadi pesan field itu tidak berlaku lagi. */
+    protected fun clearFieldError(field: String) {
+        fieldErrors -= field
+    }
+
     /** [checks]: field ke pesan error, null = lolos. Server tetap memeriksa ulang. */
     protected fun submit(vararg checks: Pair<String, String?>, request: suspend () -> Unit) {
         if (busy) return

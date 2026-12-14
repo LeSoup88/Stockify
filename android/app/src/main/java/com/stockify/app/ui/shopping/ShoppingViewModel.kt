@@ -9,16 +9,10 @@ import com.stockify.app.data.repository.ShoppingListRepository
 import com.stockify.app.model.Item
 import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.ui.TabViewModel
+import com.stockify.app.ui.components.matchingItems
 import com.stockify.app.ui.itemNameError
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-
-/** Barang yang belum ada di daftar dan namanya cocok dengan [query], maksimal 5. */
-internal fun matchingItems(items: List<Item>, entries: List<ShoppingEntry>, query: String): List<Item> {
-    if (query.isBlank()) return emptyList()
-    val listed = entries.mapNotNull { it.item?.id }.toSet()
-    return items.filter { it.id !in listed && it.name.contains(query.trim(), ignoreCase = true) }.take(5)
-}
 
 /** C1. */
 class ShoppingViewModel(
@@ -33,7 +27,13 @@ class ShoppingViewModel(
     /** Isian field tambah. */
     var name by mutableStateOf("")
 
-    val suggestions get() = matchingItems(items, entries.orEmpty(), name)
+    /** ID entri yang dicentang untuk dicatat pembeliannya. */
+    private var checked by mutableStateOf(emptySet<String>())
+
+    /** Entri yang sudah hilang dari daftar tidak ikut terhitung. */
+    val selected get() = entries.orEmpty().map { it.id }.filter { it in checked }
+
+    val suggestions get() = matchingItems(items, entries.orEmpty().mapNotNull { it.item?.id }.toSet(), name)
 
     override suspend fun fetch(householdId: String) = coroutineScope {
         val latestItems = async { itemRepository.list(householdId) }
@@ -55,6 +55,14 @@ class ShoppingViewModel(
         entries = entries.orEmpty() + entry
         name = ""
         message = "${entry.name} masuk Shopping List"
+    }
+
+    fun toggle(entry: ShoppingEntry) {
+        checked = if (entry.id in checked) checked - entry.id else checked + entry.id
+    }
+
+    fun clearSelection() {
+        checked = emptySet()
     }
 
     private fun replace(entry: ShoppingEntry) {

@@ -18,6 +18,7 @@ import com.stockify.app.ui.household.ManageHouseholdScreen
 import com.stockify.app.ui.profile.AvatarScreen
 import com.stockify.app.ui.profile.PasswordScreen
 import com.stockify.app.ui.profile.ProfileScreen
+import com.stockify.app.ui.purchase.PurchaseFormScreen
 import com.stockify.app.ui.shopping.AddMenu
 import com.stockify.app.ui.shopping.ShoppingScreen
 import kotlinx.coroutines.launch
@@ -34,6 +35,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.stockify.app.StockifyApp
 import com.stockify.app.data.local.Session
 import com.stockify.app.ui.auth.LoginScreen
@@ -57,6 +59,8 @@ object Routes {
     const val AVATAR = "profile/avatar"
     const val ADD_ITEM = "stock/add"
     const val EDIT_ITEM = "stock/edit/{id}"
+    const val NEW_PURCHASE = "purchase/new?entries={entries}"
+    fun newPurchase(entryIds: List<String> = emptyList()) = "purchase/new?entries=${entryIds.joinToString(",")}"
     fun editItem(id: String) = "stock/edit/$id"
 }
 
@@ -94,6 +98,9 @@ fun AppNavigation() {
     // Menu Tambah (N1), dan permintaannya agar C1 menaruh kursor di field tambah.
     var addMenuOpen by rememberSaveable { mutableStateOf(false) }
     var focusAddEntry by rememberSaveable { mutableStateOf(false) }
+
+    // Pembelian baru saja dicatat, jadi centang di C1 dilepas.
+    var purchaseSaved by rememberSaveable { mutableStateOf(false) }
 
     // Setelah proses dimatikan sistem, layar dipulihkan tanpa lewat Gate, jadi dimuat di sini.
     LaunchedEffect(loggedIn) {
@@ -155,7 +162,23 @@ fun AppNavigation() {
                     ShoppingScreen(
                         focusAdd = focusAddEntry,
                         onFocused = { focusAddEntry = false },
+                        purchaseSaved = purchaseSaved,
+                        onPurchaseSeen = { purchaseSaved = false },
+                        onPurchase = { navController.navigate(Routes.newPurchase(it)) },
                         onRemoved = { navController.restartAt(Routes.GATE) },
+                    )
+                }
+                composable(
+                    Routes.NEW_PURCHASE,
+                    arguments = listOf(navArgument("entries") { defaultValue = "" }),
+                ) { entry ->
+                    PurchaseFormScreen(
+                        entry.arguments?.getString("entries").orEmpty().split(",").filter { it.isNotEmpty() },
+                        onBack = { navController.popBackStack() },
+                        onSaved = {
+                            purchaseSaved = true
+                            navController.popBackStack()
+                        },
                     )
                 }
                 composable(Tab.BALANCE.route) {
@@ -221,6 +244,10 @@ fun AppNavigation() {
                 addMenuOpen = false
                 focusAddEntry = true
                 navController.openTab(Tab.SHOPPING)
+            },
+            onPurchase = {
+                addMenuOpen = false
+                navController.navigate(Routes.newPurchase())
             },
         )
     }
