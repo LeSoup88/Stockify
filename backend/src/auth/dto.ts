@@ -7,13 +7,10 @@ import {
   Length,
   MaxLength,
   MinLength,
-  ValidateIf,
 } from 'class-validator';
 import { AVATARS } from '../catalog/catalog.js';
 import { Trim } from '../common/transform.js';
-
-/** `@IsOptional` ikut meloloskan null, jadi dipakai ini. */
-const Optional = () => ValidateIf((_, value) => value !== undefined);
+import { Optional } from '../common/validation.js';
 
 const Email = () =>
   Transform(({ value }) =>

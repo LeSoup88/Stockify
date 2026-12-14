@@ -23,6 +23,8 @@ const DAPUR = 4;
 const KEBERSIHAN = 5;
 const LAINNYA = 6;
 
+export const CATEGORY_IDS = [AIR_GAS, LISTRIK, MANDI, DAPUR, KEBERSIHAN, LAINNYA];
+
 type Suggestion = {
   name: string;
   categoryId: number;

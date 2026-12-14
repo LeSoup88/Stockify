@@ -1,5 +1,12 @@
 import { ValidationError, ValidationPipe } from '@nestjs/common';
+import { ValidateIf } from 'class-validator';
 import { AppError } from './app-error.js';
+
+/** Boleh tidak dikirim, tetapi tidak boleh null (`@IsOptional` ikut meloloskan null). */
+export const Optional = () => ValidateIf((_, value) => value !== undefined);
+
+export const validationError = (details: Record<string, string>) =>
+  new AppError(400, 'VALIDATION_ERROR', 'Periksa lagi isianmu.', details);
 
 /** Contoh hasil: `{ "email": "Email tidak valid.", "lines.0.price": "…" }` */
 function messagesByField(
@@ -25,12 +32,6 @@ export function createValidationPipe() {
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
-    exceptionFactory: (errors) =>
-      new AppError(
-        400,
-        'VALIDATION_ERROR',
-        'Periksa lagi isianmu.',
-        messagesByField(errors),
-      ),
+    exceptionFactory: (errors) => validationError(messagesByField(errors)),
   });
 }
