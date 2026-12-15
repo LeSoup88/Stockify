@@ -65,7 +65,8 @@ internal fun SwitchLink(question: String, action: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(question, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick) { Text(action) }
+        // Pertanyaan boleh turun baris pada huruf besar, tombolnya tidak boleh terpotong per huruf.
+        Text(question, Modifier.weight(1f, fill = false), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick) { Text(action, maxLines = 1, softWrap = false) }
     }
 }
