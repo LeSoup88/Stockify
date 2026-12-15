@@ -11,6 +11,8 @@ import com.stockify.app.data.remote.dto.RegisterRequest
 import com.stockify.app.data.remote.dto.StatusRequest
 import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.AuthResult
+import com.stockify.app.model.BalanceDetail
+import com.stockify.app.model.Balances
 import com.stockify.app.model.Catalog
 import com.stockify.app.model.Household
 import com.stockify.app.model.InviteCodeResult
@@ -118,6 +120,12 @@ interface StockifyApi {
 
     @DELETE("households/{h}/purchases/{id}")
     suspend fun deletePurchase(@Path("h") householdId: String, @Path("id") id: String)
+
+    @GET("households/{h}/balances")
+    suspend fun balances(@Path("h") householdId: String): Balances
+
+    @GET("households/{h}/balances/{userId}")
+    suspend fun balance(@Path("h") householdId: String, @Path("userId") userId: String): BalanceDetail
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {

@@ -54,5 +54,9 @@ object StockifyColors {
 
     val Safe = StatusColors(container = Color(0xFFDCFCE7), text = Color(0xFF166534), dot = Color(0xFF16A34A))
     val Low = StatusColors(container = Color(0xFFFEF3C7), text = Color(0xFF92400E), dot = Color(0xFFD97706))
+    /** Utang (aku harus bayar) dan piutang (aku akan terima). Titiknya tidak dipakai. */
+    val Debt = StatusColors(container = Color(0xFFFFEDD5), text = Color(0xFF9A3412), dot = Color(0xFF9A3412))
+    val Receivable = StatusColors(container = LightBlue, text = DarkBlue, dot = DarkBlue)
+
     val Empty = StatusColors(container = Color(0xFFFEE2E2), text = Color(0xFF991B1B), dot = Color(0xFFDC2626))
 }

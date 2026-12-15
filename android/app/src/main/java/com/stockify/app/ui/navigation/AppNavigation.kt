@@ -10,9 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.stockify.app.R
 import com.stockify.app.data.remote.ApiException
 import com.stockify.app.ui.components.LocalShowMessage
+import com.stockify.app.ui.balance.BalanceDetailScreen
+import com.stockify.app.ui.balance.BalanceScreen
 import com.stockify.app.ui.household.HouseholdScreen
 import com.stockify.app.ui.household.ManageHouseholdScreen
 import com.stockify.app.ui.profile.AvatarScreen
@@ -64,6 +65,8 @@ object Routes {
     fun newPurchase(entryIds: List<String> = emptyList()) = "purchase/new?entries=${entryIds.joinToString(",")}"
     const val PURCHASE = "purchases/{id}"
     fun purchase(id: String) = "purchases/$id"
+    const val BALANCE = "balances/{userId}"
+    fun balance(userId: String) = "balances/$userId"
     fun editItem(id: String) = "stock/edit/$id"
 }
 
@@ -125,7 +128,7 @@ fun AppNavigation() {
             if (Tab.entries.any { it.route == route }) {
                 BottomBar(
                     current = route.orEmpty(),
-                    solo = (me?.activeHousehold?.memberCount ?: 1) <= 1,
+                    solo = me?.activeHousehold?.showBalances != true,
                     onSelect = { tab -> navController.openTab(tab) },
                     onAdd = { addMenuOpen = true },
                 )
@@ -192,7 +195,18 @@ fun AppNavigation() {
                     )
                 }
                 composable(Tab.BALANCE.route) {
-                    ComingSoonScreen("Saldo", me?.activeHousehold?.name.orEmpty(), R.drawable.ic_wallet)
+                    BalanceScreen(
+                        onRemoved = { navController.restartAt(Routes.GATE) },
+                        onOpen = { navController.navigate(Routes.balance(it)) },
+                        onPurchase = { navController.navigate(Routes.newPurchase()) },
+                    )
+                }
+                composable(Routes.BALANCE) { entry ->
+                    BalanceDetailScreen(
+                        entry.arguments?.getString("userId").orEmpty(),
+                        onBack = { navController.popBackStack() },
+                        onOpenPurchase = { navController.navigate(Routes.purchase(it)) },
+                    )
                 }
                 composable(Tab.HOUSEHOLD.route) {
                     HouseholdScreen(

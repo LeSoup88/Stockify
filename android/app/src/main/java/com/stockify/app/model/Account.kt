@@ -15,7 +15,14 @@ data class UserResult(val user: User)
 data class TokenResult(val token: String)
 
 @Serializable
-data class ActiveHousehold(val id: String, val name: String, val role: String, val memberCount: Int)
+data class ActiveHousehold(
+    val id: String,
+    val name: String,
+    val role: String,
+    val memberCount: Int,
+    /** Tab Saldo tampil: tidak solo, atau masih ada urusan dengan mantan anggota. */
+    val showBalances: Boolean = false,
+)
 
 /** Jawaban GET /me. */
 @Serializable
