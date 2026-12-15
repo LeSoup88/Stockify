@@ -12,8 +12,11 @@ const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 export class BalancesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Semua anggota aktif, ditambah mantan anggota yang urusannya denganku belum selesai. */
-  async list({ householdId, userId }: HouseholdMember) {
+  /**
+   * Semua anggota aktif, ditambah mantan anggota yang urusannya denganku belum selesai. Mantan
+   * anggota sendiri tidak boleh melihat daftar anggota, jadi hanya orang yang belum selesai (B22).
+   */
+  async list({ householdId, userId, leftAt }: HouseholdMember) {
     const [balances, pending] = await Promise.all([
       balancesOf(this.prisma, householdId, userId),
       this.prisma.settlement.findMany({
@@ -28,7 +31,10 @@ export class BalancesService {
     const users = await this.prisma.user.findMany({
       where: {
         id: { not: userId },
-        OR: [{ id: { in: unsettled } }, { memberships: { some: { householdId, leftAt: null } } }],
+        OR: [
+          { id: { in: unsettled } },
+          ...(leftAt ? [] : [{ memberships: { some: { householdId, leftAt: null } } }]),
+        ],
       },
       include: { memberships: { where: { householdId, leftAt: null } } },
     });
@@ -54,7 +60,8 @@ export class BalancesService {
   }
 
   /** `amount` di riwayat searah dengan `balance`, jadi jumlahnya sama dengan saldonya. */
-  async get({ householdId, userId }: HouseholdMember, otherId: string) {
+  async get({ householdId, userId, leftAt }: HouseholdMember, otherId: string) {
+    const notFound = () => new AppError(404, 'MEMBER_NOT_FOUND', 'Anggota tidak ditemukan.');
     const other =
       isUUID(otherId) && otherId !== userId
         ? await this.prisma.user.findFirst({
@@ -62,7 +69,7 @@ export class BalancesService {
             include: { memberships: { where: { householdId, leftAt: null } } },
           })
         : null;
-    if (!other) throw new AppError(404, 'MEMBER_NOT_FOUND', 'Anggota tidak ditemukan.');
+    if (!other) throw notFound();
 
     const pair = [userId, other.id];
     const owes = (id: string) => ({ some: { userId: id, amount: { gt: 0 } } });
@@ -106,6 +113,8 @@ export class BalancesService {
         rejectReason,
       })),
     ].sort((a, b) => b.date.getTime() - a.date.getTime());
+    // Orang yang tidak pernah berurusan dengannya tidak terungkap ke mantan anggota.
+    if (leftAt && history.length === 0) throw notFound();
     return {
       person: { ...personOf(other), isActive: other.memberships.length > 0 },
       balance: balances.get(other.id) ?? 0,

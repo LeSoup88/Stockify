@@ -250,4 +250,141 @@ describe('keluar dan kelola anggota', () => {
       expect(results.map(code)).toEqual([204, 'INVALID_INVITE_CODE']);
     });
   });
+
+  describe('mantan anggota (B22)', () => {
+    const me = async (who: Person) =>
+      (await http(app).get('/api/v1/me').set(bearer(who.token)).expect(200)).body as {
+        activeHousehold: { name: string; showBalances: boolean } | null;
+        outstandingHouseholds: { id: string; name: string }[];
+      };
+    /** Citra berutang Rp10.000 ke Budi, lalu dikeluarkan Ani. Dedi tidak punya urusan dengannya. */
+    const afterK3 = async () => {
+      const { houseId, people: [ani, budi, citra, dedi] } = await kosMelati(app, 'Ani', 'Budi', 'Citra', 'Dedi');
+      const { id: billId } = (await buy(budi, budi, [citra])).body as { id: string };
+      const { id: foreignId } = (await buy(ani, ani, [ani, budi])).body as { id: string };
+      await kick(ani, citra.id).expect(204);
+      return { houseId, ani, budi, citra, dedi, billId, foreignId };
+    };
+
+    it('K4: semua selain saldo dan struknya sendiri tertutup', async () => {
+      const { houseId, ani, budi, citra, dedi, billId, foreignId } = await afterK3();
+      const id = crypto.randomUUID();
+      for (const [method, path, body] of [
+        ['get', ''], ['patch', '', { name: 'x' }], ['delete', ''], ['post', '/invite-code'], ['post', '/leave'],
+        ['post', '/transfer-owner', { userId: budi.id }], ['delete', `/members/${budi.id}`],
+        ['get', '/items'], ['post', '/items', { ...TELUR, status: 'aman' }], ['patch', `/items/${id}`, { name: 'x' }],
+        ['delete', `/items/${id}`], ['put', `/items/${id}/status`, { status: 'aman' }],
+        ['put', `/items/${id}/quantity`, { quantity: 1 }], ['post', `/items/${id}/use`],
+        ['get', '/shopping-list'], ['post', '/shopping-list', { name: 'x' }], ['delete', `/shopping-list/${id}`],
+        ['post', `/shopping-list/${id}/claim`], ['delete', `/shopping-list/${id}/claim`],
+        ['get', '/purchases'], ['post', '/purchases', gas(citra, [citra])], ['delete', `/purchases/${billId}`],
+      ] as const) {
+        const res = await citra.send(method, path, body);
+        expect([method, path, code(res)]).toEqual([method, path, 'HOUSEHOLD_NOT_FOUND']);
+      }
+
+      const { body } = await citra.send('get', '/balances').expect(200);
+      expect(body).toMatchObject({ debt: 10_000, people: [{ userId: budi.id, balance: -10_000, isActive: true }] });
+      // Anggota lain yang tidak berurusan dengannya tidak ikut terlihat.
+      expect(body.people).toHaveLength(1);
+      expect((await citra.send('get', `/balances/${budi.id}`).expect(200)).body.history).toHaveLength(1);
+      for (const other of [dedi, ani]) {
+        expect(code(await citra.send('get', `/balances/${other.id}`).expect(404))).toBe('MEMBER_NOT_FOUND');
+      }
+      expect((await citra.send('get', `/purchases/${billId}`).expect(200)).body)
+        .toMatchObject({ id: billId, canDelete: false, deleteBlockedReason: null });
+      expect(code(await citra.send('get', `/purchases/${foreignId}`).expect(404))).toBe('PURCHASE_NOT_FOUND');
+      expect(await me(citra)).toMatchObject({
+        activeHousehold: null, outstandingHouseholds: [{ id: houseId, name: 'Kos Melati' }],
+      });
+    });
+
+    it('struk mantan anggota tetap menyamarkan barang pribadi orang lain', async () => {
+      const { people: [ani, budi, citra] } = await kosMelati(app, 'Ani', 'Budi', 'Citra');
+      const item = await ani.send('post', '/items', { ...TELUR, name: 'Sampo Rahasia', isPersonal: true, status: 'aman' }).expect(201);
+      const bill = struk(budi, [citra], [{ itemId: item.body.id, price: 25_000 }, { name: 'Gas', price: 9000 }]);
+      await ani.send('post', '/purchases', bill).expect(201);
+      await kick(ani, citra.id).expect(204);
+      for (const path of [`/purchases/${bill.id}`, `/balances/${budi.id}`]) {
+        const res = await citra.send('get', path).expect(200);
+        expect(JSON.stringify(res.body)).toContain('"isMasked":true');
+        expect(JSON.stringify(res.body)).not.toContain('Rahasia');
+      }
+    });
+
+    it('K5: punya household baru, melunasi yang lama, lalu aksesnya tertutup', async () => {
+      const { houseId, budi, citra, billId } = await afterK3();
+      await http(app).post('/api/v1/households').set(bearer(citra.token)).send({ name: 'Kos Baru' }).expect(201);
+      // Solo di household baru, tetapi tab Saldo tetap perlu untuk kartu N2.
+      expect(await me(citra)).toMatchObject({
+        activeHousehold: { name: 'Kos Baru', showBalances: true }, outstandingHouseholds: [{ id: houseId }],
+      });
+      const id = await propose(citra, budi, 10_000);
+      await budi.send('post', `/settlements/${id}/confirm`).expect(200);
+      for (const path of ['/balances', `/balances/${budi.id}`, `/purchases/${billId}`]) {
+        expect(code(await citra.send('get', path).expect(404))).toBe('HOUSEHOLD_NOT_FOUND');
+      }
+      expect(await me(citra)).toMatchObject({ activeHousehold: { showBalances: false }, outstandingHouseholds: [] });
+    });
+
+    it('K5: aksi terakhir mantan anggota sendiri tetap dijawab berhasil', async () => {
+      const { people: [ani, budi, citra] } = await kosMelati(app, 'Ani', 'Budi', 'Citra');
+      const owed = async () => {
+        const { inviteCode } = await members(ani);
+        await db.rateLimit.deleteMany({ where: { key: `invite:${citra.id}` } });
+        await http(app).post('/api/v1/households/join').set(bearer(citra.token)).send({ inviteCode });
+        await buy(budi, citra, [budi]);
+        await kick(ani, citra.id).expect(204);
+      };
+      const closed = async () => expect(code(await citra.send('get', '/balances'))).toBe('HOUSEHOLD_NOT_FOUND');
+
+      await owed();
+      const id = await propose(budi, citra, 10_000);
+      expect((await citra.send('post', `/settlements/${id}/confirm`).expect(200)).body.status).toBe('confirmed');
+      await closed();
+
+      await owed();
+      const cash = { id: crypto.randomUUID(), fromUserId: budi.id, amount: 10_000 };
+      expect((await citra.send('post', '/settlements/cash', cash).expect(201)).body.status).toBe('confirmed');
+      await closed();
+    });
+
+    it('pengajuan menunggu saja sudah cukup, dan membatalkannya menutup akses', async () => {
+      const { houseId, ani, budi, citra } = await afterK3();
+      const id = await propose(citra, budi, 4000);
+      await budi.send('post', '/settlements/cash', { id: crypto.randomUUID(), fromUserId: citra.id, amount: 1 })
+        .expect(409);
+      // Ditolak: saldonya tetap, jadi aksesnya masih ada.
+      await budi.send('post', `/settlements/${id}/reject`, { reason: 'Belum masuk' }).expect(200);
+      const full = await propose(citra, budi, 10_000);
+      await db.purchase.deleteMany({ where: { householdId: houseId } });
+      expect((await citra.send('get', '/balances').expect(200)).body).toMatchObject({
+        debt: 0, people: [{ userId: budi.id, balance: 0 }], pending: [{ id: full }],
+      });
+      expect(code(await destroy(ani).expect(409))).toBe('PENDING_SETTLEMENT_EXISTS');
+      await citra.send('delete', `/settlements/${full}`).expect(204);
+      expect(code(await citra.send('get', '/balances').expect(404))).toBe('HOUSEHOLD_NOT_FOUND');
+    });
+
+    it('K6 dan B19: pembelian yang melibatkan Citra tidak bisa dihapus, sampai ia bergabung lagi', async () => {
+      const { ani, budi, citra, billId, foreignId } = await afterK3();
+      for (const who of [ani, budi]) {
+        expect(code(await who.send('delete', `/purchases/${billId}`).expect(409))).toBe('PURCHASE_HAS_FORMER_MEMBER');
+      }
+      await ani.send('delete', `/purchases/${foreignId}`).expect(204);
+      const { inviteCode } = await members(ani);
+      await http(app).post('/api/v1/households/join').set(bearer(citra.token)).send({ inviteCode }).expect(200);
+      expect((await me(citra)).outstandingHouseholds).toEqual([]);
+      await budi.send('delete', `/purchases/${billId}`).expect(204);
+    });
+
+    it('mantan anggota yang sudah lunas dan orang luar tidak punya akses', async () => {
+      const { people: [ani, budi] } = await kosMelati(app, 'Ani', 'Budi');
+      await kick(ani, budi.id).expect(204);
+      for (const path of ['/balances', `/balances/${ani.id}`]) {
+        expect(code(await budi.send('get', path).expect(404))).toBe('HOUSEHOLD_NOT_FOUND');
+      }
+      expect((await me(budi)).outstandingHouseholds).toEqual([]);
+    });
+  });
 });

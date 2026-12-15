@@ -76,8 +76,8 @@ function quantityError(item: Item | null, quantity: number | undefined) {
 /** B18 dan B19. null = boleh dihapus. */
 function deleteError(purchase: PurchaseRow, userId: string, members: HouseholdMember[]) {
   const { payerId, createdBy, shares } = purchase;
-  const isOwner = members.some((m) => m.userId === userId && m.role === 'owner');
-  if (!isOwner && userId !== payerId && userId !== createdBy) {
+  const me = members.find((m) => m.userId === userId); // Tidak ada = mantan anggota.
+  if (!me || (me.role !== 'owner' && userId !== payerId && userId !== createdBy)) {
     return new AppError(403, 'FORBIDDEN', 'Hanya pencatat, pembayar, atau owner yang bisa menghapus pembelian ini.');
   }
   const active = new Set(members.map((m) => m.userId));

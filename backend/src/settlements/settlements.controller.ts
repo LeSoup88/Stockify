@@ -9,13 +9,14 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { NoFilesInterceptor } from '@nestjs/platform-express';
-import { HouseholdGuard, Membership } from '../common/household.guard.js';
+import { AllowFormer, HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
 import { CashSettlementDto, CreateSettlementDto, RejectSettlementDto } from './dto.js';
 import { SettlementsService } from './settlements.service.js';
 
 @Controller('households/:h/settlements')
 @UseGuards(HouseholdGuard)
+@AllowFormer()
 export class SettlementsController {
   constructor(private readonly settlements: SettlementsService) {}
 

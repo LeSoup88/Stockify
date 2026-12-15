@@ -9,7 +9,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { HouseholdGuard, Membership } from '../common/household.guard.js';
+import { AllowFormer, HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
 import { CreatePurchaseDto, PurchasePageDto } from './dto.js';
 import { PurchasesService } from './purchases.service.js';
@@ -30,6 +30,7 @@ export class PurchasesController {
   }
 
   @Get(':id')
+  @AllowFormer()
   get(@Membership() member: HouseholdMember, @Param('id') id: string) {
     return this.purchases.get(member, id);
   }

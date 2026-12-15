@@ -68,6 +68,19 @@ export class AuthService {
     return this.session(user);
   }
 
+  /** Household lama yang urusan uangnya belum selesai (B22), untuk kartu N2. */
+  private async outstandingHouseholds(userId: string) {
+    const former = await this.prisma.household.findMany({
+      where: {
+        members: { some: { userId, leftAt: { not: null } }, none: { userId, leftAt: null } },
+      },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    const matters = await Promise.all(former.map(({ id }) => openMatter(this.prisma, id, userId)));
+    return former.filter((_, i) => matters[i] !== null);
+  }
+
   async me(user: User) {
     const membership = await this.prisma.householdMember.findFirst({
       where: { userId: user.id, leftAt: null },
@@ -77,6 +90,7 @@ export class AuthService {
         },
       },
     });
+    const outstandingHouseholds = await this.outstandingHouseholds(user.id);
     const memberCount = membership?.household._count.members ?? 0;
     return {
       user: publicUser(user),
@@ -85,12 +99,12 @@ export class AuthService {
         name: membership.household.name,
         role: membership.role,
         memberCount,
-        // Tab Saldo hilang untuk pengguna solo, kecuali masih ada urusan dengan mantan anggota.
+        // Tab Saldo hilang untuk pengguna solo, kecuali masih ada urusan di sini atau di household lama.
         showBalances:
-          memberCount > 1 || (await openMatter(this.prisma, membership.householdId, user.id)) !== null,
+          memberCount > 1 ||
+          outstandingHouseholds.length > 0 || (await openMatter(this.prisma, membership.householdId, user.id)) !== null,
       },
-      // Diisi di tahap 5 (B22), setelah saldo ada.
-      outstandingHouseholds: [],
+      outstandingHouseholds,
     };
   }
 

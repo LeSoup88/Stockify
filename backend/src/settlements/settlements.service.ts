@@ -75,7 +75,7 @@ export class SettlementsService {
             respondedAt: status === 'confirmed' ? new Date() : null,
           },
         });
-      });
+      }, true);
       return settlementView(saved);
     } catch (error) {
       // ID yang sama dikirim bersamaan ke dua household berbeda.
@@ -120,7 +120,7 @@ export class SettlementsService {
       });
       if (count === 0) throw notPending();
       return settlementView(await tx.settlement.findUniqueOrThrow({ where: { id } }));
-    });
+    }, true);
   }
 
   /** Pengajuan yang dibatalkan dihapus (ERD). */
@@ -132,6 +132,6 @@ export class SettlementsService {
       }
       const { count } = await tx.settlement.deleteMany({ where: { id, status: 'pending' } });
       if (count === 0) throw notPending();
-    });
+    }, true);
   }
 }

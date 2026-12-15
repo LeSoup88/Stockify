@@ -12,15 +12,20 @@ type LineRow = PurchaseRow['items'][number];
 
 export const personOf = ({ id, name, avatarKey }: User) => ({ userId: id, name, avatarKey });
 
-/** Struk yang isinya hanya barang pribadi orang lain dianggap tidak ada (PRD bagian 7). */
-export const visiblePurchases = ({ householdId, userId }: HouseholdMember) =>
+/**
+ * Struk yang isinya hanya barang pribadi orang lain dianggap tidak ada (PRD bagian 7). Mantan
+ * anggota hanya melihat struk yang ia bayar atau tanggung (B22).
+ */
+export const visiblePurchases = ({ householdId, userId, leftAt }: HouseholdMember) =>
   ({
     householdId,
-    OR: [
-      { payerId: userId },
-      { items: { some: { ownerUserId: null } } },
-      { items: { some: { ownerUserId: userId } } },
-    ],
+    OR: leftAt
+      ? [{ payerId: userId }, { shares: { some: { userId } } }]
+      : [
+          { payerId: userId },
+          { items: { some: { ownerUserId: null } } },
+          { items: { some: { ownerUserId: userId } } },
+        ],
   }) satisfies Prisma.PurchaseWhereInput;
 
 /**

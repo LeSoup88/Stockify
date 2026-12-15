@@ -1,10 +1,11 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
-import { HouseholdGuard, Membership } from '../common/household.guard.js';
+import { AllowFormer, HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
 import { BalancesService } from './balances.service.js';
 
 @Controller('households/:h/balances')
 @UseGuards(HouseholdGuard)
+@AllowFormer()
 export class BalancesController {
   constructor(private readonly balances: BalancesService) {}
 

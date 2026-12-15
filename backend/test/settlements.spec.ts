@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { bearer, http, kosMelati, type Person, queued, startApp, struk } from './helpers.js';
 
@@ -106,7 +107,8 @@ describe('pelunasan', () => {
       const { houseId, ani, budi } = await house();
       const s = await proposed(houseId, ani, budi, 10_000);
       const [confirmed, cancelled] = await Promise.all([confirm(budi, s.id), cancel(ani, s.id)]);
-      expect([confirmed.status, cancelled.status].sort((a, b) => a - b)).toEqual([200, 409]);
+      // Yang dibatalkan dihapus, jadi konfirmasi yang kalah tidak menemukannya lagi.
+      expect([[200, 409], [404, 204]]).toContainEqual([confirmed.status, cancelled.status]);
       expect(await balance(ani, budi)).toBe(confirmed.status === 200 ? 0 : -10_000);
       expect(await db.settlement.count({ where: { id: s.id } })).toBe(confirmed.status === 200 ? 1 : 0);
     }
@@ -199,14 +201,20 @@ describe('pelunasan', () => {
     expect(file.status).toBe(400);
   });
 
-  it('penerima yang keluar selama antre diperiksa ulang di dalam transaksi', async () => {
+  it('yang dikeluarkan selama antre tetap bisa menanggapi, kecuali urusannya sudah selesai', async () => {
     const { houseId, ani, budi } = await house();
     const s = await proposed(houseId, ani, budi, 3000);
-    const [res] = await queued(db, houseId, [() => confirm(budi, s.id)], (tx) =>
-      tx.householdMember.updateMany({ where: { userId: budi.id }, data: { leftAt: new Date() } }),
+    const left = (tx: Prisma.TransactionClient) =>
+      tx.householdMember.updateMany({ where: { userId: budi.id }, data: { leftAt: new Date() } });
+    const [ok] = await queued(db, houseId, [() => confirm(budi, s.id)], left);
+    expect([ok.status, ok.body.status]).toEqual([200, 'confirmed']);
+
+    const last = await proposed(houseId, ani, budi, 7000);
+    // Saldo dan pengajuannya sudah selesai lebih dulu: aksesnya tertutup sebelum gilirannya tiba.
+    const [closed] = await queued(db, houseId, [() => confirm(budi, last.id)], (tx) =>
+      tx.settlement.update({ where: { id: last.id }, data: { status: 'confirmed' } }),
     );
-    expect(res.body.code).toBe('HOUSEHOLD_NOT_FOUND');
-    expect((await db.settlement.findUniqueOrThrow({ where: { id: s.id } })).status).toBe('pending');
+    expect(closed.body.code).toBe('HOUSEHOLD_NOT_FOUND');
   }, 20_000);
 
   describe('catat penerimaan', () => {
