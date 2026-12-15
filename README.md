@@ -20,7 +20,7 @@ Aplikasi ini hanya **mencatat**. Stockify tidak memproses atau menyimpan uang; t
 
 - **Akun:** daftar, masuk, ubah nama dan avatar, ganti password (sesi di HP lain berakhir).
 - **Household:** dibuat oleh satu orang (owner) dan dimasuki lewat kode undangan 6 karakter. Owner bisa mengganti nama, mengganti kode, mengeluarkan anggota, menyerahkan peran owner, dan menghapus household. Pengguna yang tinggal sendiri memakai household berisi satu orang.
-- **Stok:** barang bersama atau pribadi. Barang yang tidak dilacak memakai status Aman / Hampir Habis / Habis. Barang yang dilacak punya jumlah, satuan, dan batas minimum; tombol "-1 Pakai" mengurangi jumlah dan status berubah sendiri. Isi form barang bisa diisi dari scan barcode.
+- **Stok:** barang bersama atau pribadi. Barang yang tidak dilacak memakai status Aman / Hampir Habis / Habis. Barang yang dilacak punya jumlah, satuan, dan batas minimum; tombol "-1 Pakai" mengurangi jumlah dan status berubah sendiri. Scan barcode mengisi nama barang di form (dari data Open Food Facts).
 - **Shopping List:** barang yang hampir habis atau habis masuk sendiri; entri bebas bisa ditambah. Anggota mengklaim entri dengan "Aku yang beli".
 - **Pembelian dan split bill:** satu struk berisi beberapa barang, pembayar, dan peserta. Tagihan dibagi rata ke rupiah terakhir (sisa pembulatan ditanggung pembayar), barang pribadi dibebankan ke pemiliknya. Stok dan Shopping List ikut berubah.
 - **Saldo dan pelunasan:** saldo utang-piutang per orang. Pelunasan diajukan pembayar dan dikonfirmasi penerima, atau dicatat langsung oleh penerima untuk pembayaran tunai. Bukti transfer (gambar) bisa dilampirkan.

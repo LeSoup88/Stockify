@@ -2,17 +2,19 @@ import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
 
 // Swagger UI dimuat dari CDN, bukan dari file statis di server: file statis sering tidak ikut ter-deploy di Vercel.
+// Pengguna menempelkan token login di halaman ini, jadi versinya dikunci persis dan diperiksa dengan integrity.
+// Mengganti versi berarti menghitung ulang hash: openssl dgst -sha384 -binary <file> | openssl base64 -A
 const PAGE = `<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stockify API</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css" integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" crossorigin="anonymous">
 </head>
 <body>
 <div id="ui"></div>
-<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js" integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" crossorigin="anonymous"></script>
 <script>SwaggerUIBundle({ url: 'docs-json', dom_id: '#ui', persistAuthorization: false });</script>
 </body>
 </html>`;
