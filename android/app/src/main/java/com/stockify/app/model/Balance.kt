@@ -20,6 +20,7 @@ data class PendingSettlement(
     val toUserId: String,
     val amount: Long,
     val createdAt: String,
+    val hasProof: Boolean = false,
 )
 
 /** Jawaban GET …/balances. [pending]: pengajuan dari atau kepadaku. */
@@ -33,7 +34,11 @@ data class Balances(
 
 /** Jawaban aksi pelunasan. [status] "pending", "confirmed", atau "rejected". */
 @Serializable
-data class Settlement(val id: String, val fromUserId: String, val toUserId: String, val amount: Long, val status: String)
+data class Settlement(val id: String, val fromUserId: String, val toUserId: String, val amount: Long, val status: String, val hasProof: Boolean = false)
+
+/** Jawaban GET …/settlements/:id/proof: alamat gambar yang berlaku 5 menit. */
+@Serializable
+data class ProofUrl(val url: String)
 
 /**
  * Satu baris riwayat berdua. [amount] searah dengan saldo: positif = piutangku bertambah.
@@ -48,6 +53,7 @@ data class BalanceEntry(
     val lines: List<PurchaseLine> = emptyList(),
     val status: String? = null,
     val rejectReason: String? = null,
+    val hasProof: Boolean = false,
 ) {
     val isSettlement get() = type == "settlement"
     val isPending get() = status == "pending"

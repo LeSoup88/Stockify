@@ -23,6 +23,15 @@ class SettlementJsonTest {
         assertNull(pair.pending(fromMe = true))
     }
 
+    @Test
+    fun `penanda hasProof terbaca, dan jawaban lama tanpa penanda dianggap tanpa bukti`() {
+        val withProof = SETTLEMENT.replace(""""rejectReason":null""", """"rejectReason":null,"hasProof":true""")
+        assertEquals(true, apiJson.decodeFromString<Settlement>(withProof).hasProof)
+        assertEquals(false, apiJson.decodeFromString<Settlement>(SETTLEMENT).hasProof)
+        val pair = apiJson.decodeFromString<BalanceDetail>(PAIR.replaceFirst(""""rejectReason":null""", """"rejectReason":null,"hasProof":true"""))
+        assertEquals(listOf(true, false, false), pair.history.map { it.hasProof })
+    }
+
     private companion object {
         const val SETTLEMENT = """{"id":"f95ad760-8e39-4d3a-be97-004e4fa5f62d","fromUserId":"33f66e16-36ee-471d-b328-6bbd65dd477e","toUserId":"2cc666cd-c3a8-47d3-814c-e898aef95808","amount":2000,"status":"pending","createdAt":"2026-12-15T01:06:34.883Z","respondedAt":null,"rejectReason":null}"""
         const val BALANCES = """{"receivable":6000,"debt":0,"people":[{"userId":"33f66e16-36ee-471d-b328-6bbd65dd477e","name":"Citra","avatarKey":"bird","isActive":true,"balance":6000},{"userId":"780977ac-ab3a-439c-a8fa-f468b87e5ac7","name":"Ani","avatarKey":"rabbit","isActive":true,"balance":0}],"pending":[{"id":"f95ad760-8e39-4d3a-be97-004e4fa5f62d","fromUserId":"33f66e16-36ee-471d-b328-6bbd65dd477e","toUserId":"2cc666cd-c3a8-47d3-814c-e898aef95808","amount":2000,"createdAt":"2026-12-15T01:06:34.883Z"}]}"""

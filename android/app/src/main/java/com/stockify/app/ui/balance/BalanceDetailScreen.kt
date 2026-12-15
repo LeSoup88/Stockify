@@ -44,6 +44,7 @@ import com.stockify.app.ui.components.InfoBox
 import com.stockify.app.ui.components.LoadingState
 import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.components.PrimaryButton
+import com.stockify.app.ui.components.ProofButton
 import com.stockify.app.ui.components.ScreenColumn
 import com.stockify.app.ui.components.SmallButton
 import com.stockify.app.ui.components.SummaryCard
@@ -136,7 +137,7 @@ fun BalanceDetailScreen(
     ) {
         val loadError = viewModel.loadError
         when {
-            detail != null -> Content(viewModel, detail, onOpenPurchase, onReview)
+            detail != null -> Content(viewModel, detail, oldHousehold, onOpenPurchase, onReview)
             loadError != null -> ErrorState(loadError, onRetry = viewModel::load)
             else -> LoadingState()
         }
@@ -147,6 +148,7 @@ fun BalanceDetailScreen(
 private fun Content(
     viewModel: BalanceDetailViewModel,
     detail: BalanceDetail,
+    oldHousehold: String?,
     onOpenPurchase: (String) -> Unit,
     onReview: (String) -> Unit,
 ) {
@@ -168,6 +170,7 @@ private fun Content(
         for (entry in detail.history) {
             if (entry.isSettlement) {
                 SettlementRow(entry, name, today) {
+                    if (entry.hasProof) ProofButton(entry.id, oldHousehold)
                     when {
                         !entry.isPending -> Unit
                         entry.fromMe -> SmallButton("Batalkan", { viewModel.cancel(entry) }, enabled = !viewModel.busy)

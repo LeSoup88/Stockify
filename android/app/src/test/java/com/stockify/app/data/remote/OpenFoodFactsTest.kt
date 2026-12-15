@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Server HTTP mini di localhost: mencatat request-nya, membalas [respond] (atau diam jika null). */
-private class TinyServer(private val respond: (path: String) -> String?) : AutoCloseable {
+internal class TinyServer(private val respond: (path: String) -> String?) : AutoCloseable {
     private val socket = ServerSocket(0)
     val requests = CopyOnWriteArrayList<List<String>>()
     val url = "http://localhost:${socket.localPort}/"
@@ -38,7 +38,7 @@ private class TinyServer(private val respond: (path: String) -> String?) : AutoC
     override fun close() = socket.close()
 }
 
-private fun http(status: String, body: String) =
+internal fun http(status: String, body: String) =
     "HTTP/1.1 $status\r\nContent-Type: application/json\r\nContent-Length: ${body.toByteArray().size}\r\nConnection: close\r\n\r\n$body"
 
 class OpenFoodFactsTest {

@@ -23,6 +23,7 @@ import com.stockify.app.model.Item
 import com.stockify.app.model.Me
 import com.stockify.app.model.Purchase
 import com.stockify.app.model.PurchasePage
+import com.stockify.app.model.ProofUrl
 import com.stockify.app.model.Settlement
 import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.TokenResult
@@ -144,7 +145,7 @@ interface StockifyApi {
     @GET("households/{h}/balances/{userId}")
     suspend fun balance(@Path("h") householdId: String, @Path("userId") userId: String): BalanceDetail
 
-    /** Multipart (API.md), supaya bukti transfer di tahap 7 cukup menambah satu bagian. */
+    /** Multipart (API.md); bagian `proof` (gambar) boleh tidak ada. */
     @POST("households/{h}/settlements")
     suspend fun createSettlement(@Path("h") householdId: String, @Body body: MultipartBody): Settlement
 
@@ -156,6 +157,9 @@ interface StockifyApi {
 
     @POST("households/{h}/settlements/{id}/reject")
     suspend fun rejectSettlement(@Path("h") householdId: String, @Path("id") id: String, @Body body: RejectRequest): Settlement
+
+    @GET("households/{h}/settlements/{id}/proof")
+    suspend fun settlementProof(@Path("h") householdId: String, @Path("id") id: String): ProofUrl
 
     @DELETE("households/{h}/settlements/{id}")
     suspend fun cancelSettlement(@Path("h") householdId: String, @Path("id") id: String)

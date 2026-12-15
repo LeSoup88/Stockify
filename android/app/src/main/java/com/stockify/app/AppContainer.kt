@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import com.stockify.app.data.local.SessionStore
 import com.stockify.app.data.remote.authInterceptor
+import com.stockify.app.data.remote.ProofImageLoader
 import com.stockify.app.data.remote.createOpenFoodFactsApi
 import com.stockify.app.data.remote.createStockifyApi
 import com.stockify.app.data.repository.AccountRepository
@@ -29,5 +30,6 @@ class AppContainer(context: Context) {
     val shoppingListRepository = ShoppingListRepository(api)
     val purchaseRepository = PurchaseRepository(api)
     val balanceRepository = BalanceRepository(api)
+    val proofImages = ProofImageLoader()
     val openFoodFactsRepository = OpenFoodFactsRepository(createOpenFoodFactsApi())
 }

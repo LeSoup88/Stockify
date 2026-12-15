@@ -1,5 +1,10 @@
 package com.stockify.app.ui.balance
 
+import android.content.ContentResolver
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -24,6 +29,9 @@ import com.stockify.app.data.remote.ApiException
 import com.stockify.app.data.repository.AccountRepository
 import com.stockify.app.data.repository.BalanceRepository
 import com.stockify.app.model.BalanceDetail
+import com.stockify.app.model.MAX_PROOF_BYTES
+import com.stockify.app.model.ProofFile
+import com.stockify.app.model.proofSizeError
 import com.stockify.app.ui.FormViewModel
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.Avatar
@@ -41,8 +49,14 @@ import com.stockify.app.ui.components.SummaryCard
 import com.stockify.app.ui.components.WarningBox
 import com.stockify.app.ui.rupiah
 import com.stockify.app.ui.settlementAmountError
+import androidx.compose.ui.platform.LocalContext
+import com.stockify.app.ui.components.ProofPicker
+import java.io.IOException
+import java.io.InputStream
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** D3 (aku membayar ke [userId]) dan D5 ([receiving]: aku mencatat uang dari [userId]). */
 class SettlementFormViewModel(
@@ -63,6 +77,38 @@ class SettlementFormViewModel(
     /** Hanya angka; terisi sisa utang saat pertama dimuat. */
     var amount by mutableStateOf("")
         private set
+
+    /** Bukti transfer yang dipilih (D3). Di ViewModel, jadi bertahan saat layar diputar dan saat "Coba lagi". */
+    var proof by mutableStateOf<ProofFile?>(null)
+        private set
+    var proofError by mutableStateOf<String?>(null)
+        private set
+
+    /** Dibaca penuh di sini (maks 4 MB + 1 byte), supaya ukurannya diperiksa sebelum dikirim. */
+    fun pickProof(resolver: ContentResolver, uri: Uri) {
+        viewModelScope.launch {
+            val read = withContext(Dispatchers.IO) {
+                try {
+                    val bytes = resolver.openInputStream(uri)?.use { it.readUpTo(MAX_PROOF_BYTES + 1) }
+                    bytes?.let { it to (resolver.getType(uri) ?: "image/jpeg") }
+                } catch (_: IOException) {
+                    null
+                } catch (_: SecurityException) {
+                    null
+                }
+            }
+            val error = proofSizeError(read?.first?.size ?: 0)
+            proofError = error
+            if (error == null && read != null) proof = ProofFile(read.first, read.second)
+            clearError()
+        }
+    }
+
+    fun removeProof() {
+        proof = null
+        proofError = null
+        clearError()
+    }
 
     /** Dialog "Tindakan ini tidak bisa dibatalkan" (D5). */
     var confirming by mutableStateOf(false)
@@ -109,7 +155,7 @@ class SettlementFormViewModel(
             val household = account.householdId(oldHousehold)
             try {
                 val saved = if (receiving) repository.recordCash(household, id, userId, amount.toLong())
-                else repository.propose(household, id, userId, amount.toLong())
+                else repository.propose(household, id, userId, amount.toLong(), proof)
                 // Kiriman ulang dijawab catatan pertama, yang nominalnya bisa berbeda dari isian sekarang.
                 done = if (receiving) "Penerimaan ${rupiah(saved.amount)} dicatat"
                 else "Pengajuan ${rupiah(saved.amount)} terkirim. Menunggu konfirmasi."
@@ -233,6 +279,20 @@ private fun Form(viewModel: SettlementFormViewModel, name: String, onReview: (St
             enabled = !viewModel.busy,
         )
     }
+    if (!receiving) {
+        val resolver = LocalContext.current.contentResolver
+        // Photo Picker bawaan Android: tanpa izin penyimpanan.
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            uri?.let { viewModel.pickProof(resolver, it) }
+        }
+        ProofPicker(
+            file = viewModel.proof,
+            error = viewModel.proofError,
+            enabled = !viewModel.busy,
+            onPick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onRemove = viewModel::removeProof,
+        )
+    }
     val blocking = viewModel.blocking
     if (receiving) {
         InfoBox("Untuk pembayaran tunai. Penerimaan yang kamu catat langsung mengurangi saldo tanpa perlu konfirmasi.")
@@ -256,4 +316,16 @@ private fun Form(viewModel: SettlementFormViewModel, name: String, onReview: (St
             )
         }
     }
+}
+
+/** Membaca paling banyak [limit] byte, jadi file raksasa tidak pernah dimuat seluruhnya. */
+internal fun InputStream.readUpTo(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(16 * 1024)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
 }

@@ -30,6 +30,7 @@ import com.stockify.app.ui.components.InfoBox
 import com.stockify.app.ui.components.LoadingState
 import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.components.PrimaryButton
+import com.stockify.app.ui.components.ProofPreview
 import com.stockify.app.ui.components.ScreenColumn
 import com.stockify.app.ui.components.SecondaryButton
 import com.stockify.app.ui.components.StockifyCard
@@ -49,7 +50,7 @@ class ReviewViewModel(
     private val account: AccountRepository,
     private val repository: BalanceRepository,
     private val settlementId: String,
-    private val oldHousehold: String?,
+    val oldHousehold: String?,
 ) : FormViewModel() {
     /** null di dalam [Result] = sudah ditanggapi atau dibatalkan. */
     var review by mutableStateOf<Result<Review?>?>(null)
@@ -192,6 +193,8 @@ private fun Content(viewModel: ReviewViewModel, review: Review) {
             }
         }
     }
+    if (settlement.hasProof) ProofPreview(settlement.id, viewModel.oldHousehold)
+    else InfoBox("$name tidak melampirkan bukti transfer.")
     WarningBox("Cek mutasi rekening atau e-wallet-mu dulu. Konfirmasi hanya jika uangnya sudah masuk.")
     // API: konfirmasi tetap diterima, karena uangnya memang sudah berpindah.
     if (settlement.amount > debt) {
