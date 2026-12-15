@@ -25,6 +25,19 @@ export class CreateSettlementDto {
   amount: number;
 }
 
+export class CashSettlementDto {
+  @IsUUID(undefined, { message: 'ID pelunasan tidak valid.' })
+  id: string;
+
+  @IsUUID(undefined, { message: 'Pembayar tidak dikenal.' })
+  fromUserId: string;
+
+  @IsInt(AMOUNT)
+  @Min(1, AMOUNT)
+  @Max(1_000_000_000, AMOUNT)
+  amount: number;
+}
+
 export class RejectSettlementDto {
   @Trim()
   @Length(1, 200, { message: 'Alasan penolakan harus 1–200 karakter.' })

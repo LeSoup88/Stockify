@@ -218,4 +218,54 @@ describe('pelunasan', () => {
     expect((await sent).body.code).toBe('HOUSEHOLD_NOT_FOUND');
     expect((await db.settlement.findUniqueOrThrow({ where: { id: s.id } })).status).toBe('pending');
   }, 20_000);
+
+  describe('catat penerimaan', () => {
+    const cash = (to: Person, from: Person, amount: number, id = randomUUID()) =>
+      to.send('post', '/settlements/cash', { id, fromUserId: from.id, amount });
+
+    it('langsung dikonfirmasi dan mengurangi saldo, maksimal sisa piutang', async () => {
+      const { ani, budi } = await house();
+      const res = await cash(budi, ani, 4000).expect(201);
+      expect(res.body).toMatchObject({ status: 'confirmed', fromUserId: ani.id, toUserId: budi.id, respondedAt: expect.any(String) });
+      expect(await balance(budi, ani)).toBe(6000);
+      expect((await cash(budi, ani, 6001).expect(409)).body).toMatchObject({ code: 'SETTLEMENT_EXCEEDS_DEBT', details: { max: 6000 } });
+      // Yang berutang tidak bisa mencatat penerimaan dari yang berpiutang.
+      expect((await cash(ani, budi, 1).expect(409)).body.details).toEqual({ max: 0 });
+      for (const amount of [0, 1.5, '1000']) {
+        expect((await budi.send('post', '/settlements/cash', { id: randomUUID(), fromUserId: ani.id, amount }).expect(400)).body.details).toHaveProperty('amount');
+      }
+    });
+
+    it('L8: pengajuan menunggu dari orang yang sama harus ditanggapi dulu', async () => {
+      const { houseId, citra, ani, budi } = await house();
+      await citra.send('post', '/purchases', struk(budi, [citra], [{ name: 'x', price: 5000 }])).expect(201);
+      const s = await proposed(houseId, ani, budi, 3000);
+      expect((await cash(budi, ani, 1000).expect(409)).body.code).toBe('PENDING_SETTLEMENT_EXISTS');
+      // Pengajuan orang lain tidak menghalangi.
+      await cash(budi, citra, 1000).expect(201);
+      await reject(budi, s.id, 'Belum masuk').expect(200);
+      await cash(budi, ani, 1000).expect(201);
+    });
+
+    it('L12: catat penerimaan yang sama terkirim dua kali bersamaan, hanya satu tercatat', async () => {
+      const { houseId, ani, budi } = await house();
+      const id = randomUUID();
+      const results = await Promise.all([cash(budi, ani, 10_000, id), cash(budi, ani, 10_000, id)]);
+      expect(results.map((r) => r.status)).toEqual([201, 201]);
+      expect(results[1].body).toEqual(results[0].body);
+      expect(await db.settlement.count({ where: { householdId: houseId } })).toBe(1);
+      expect(await balance(budi, ani)).toBe(0);
+      // Kiriman ulang setelah lunas tetap dijawab sama, bukan SETTLEMENT_EXCEEDS_DEBT.
+      await cash(budi, ani, 10_000, id).expect(201);
+      expect((await cash(ani, budi, 1, id).expect(409)).body.code).toBe('DUPLICATE_ID');
+    });
+
+    it('H1: pengguna luar', async () => {
+      const { houseId, ani } = await house();
+      const { people: [luar] } = await kosMelati(app, 'Luar');
+      const res = await http(app).post(`/api/v1/households/${houseId}/settlements/cash`).set(bearer(luar.token))
+        .send({ id: randomUUID(), fromUserId: ani.id, amount: 1 });
+      expect([res.status, res.body.code]).toEqual([404, 'HOUSEHOLD_NOT_FOUND']);
+    });
+  });
 });

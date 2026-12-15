@@ -11,7 +11,7 @@ import {
 import { NoFilesInterceptor } from '@nestjs/platform-express';
 import { HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
-import { CreateSettlementDto, RejectSettlementDto } from './dto.js';
+import { CashSettlementDto, CreateSettlementDto, RejectSettlementDto } from './dto.js';
 import { SettlementsService } from './settlements.service.js';
 
 @Controller('households/:h/settlements')
@@ -24,6 +24,12 @@ export class SettlementsController {
   @UseInterceptors(NoFilesInterceptor())
   create(@Membership() member: HouseholdMember, @Body() body: CreateSettlementDto) {
     return this.settlements.create(member, body);
+  }
+
+  /** Penerima mencatat uang yang sudah diterima, mis. tunai. Langsung dikonfirmasi. */
+  @Post('cash')
+  cash(@Membership() member: HouseholdMember, @Body() body: CashSettlementDto) {
+    return this.settlements.cash(member, body);
   }
 
   @Post(':id/confirm')

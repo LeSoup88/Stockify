@@ -7,7 +7,7 @@ import { inHousehold } from '../common/household-lock.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import type { HouseholdMember, Prisma, Settlement } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { CreateSettlementDto } from './dto.js';
+import type { CashSettlementDto, CreateSettlementDto } from './dto.js';
 
 const notFound = () => new AppError(404, 'SETTLEMENT_NOT_FOUND', 'Pelunasan tidak ditemukan.');
 const notPending = () =>
@@ -97,6 +97,10 @@ export class SettlementsService {
 
   create(member: HouseholdMember, { id, toUserId, amount }: CreateSettlementDto) {
     return this.save(member, { id, fromUserId: member.userId, toUserId, amount }, 'pending');
+  }
+
+  cash(member: HouseholdMember, { id, fromUserId, amount }: CashSettlementDto) {
+    return this.save(member, { id, fromUserId, toUserId: member.userId, amount }, 'confirmed');
   }
 
   /** Hanya pembayar dan penerima yang tahu pelunasan ini ada, owner pun tidak. */
