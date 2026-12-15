@@ -1,5 +1,6 @@
 import type { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule, type OpenAPIObject } from '@nestjs/swagger';
+import metadata from './metadata.js';
 
 // Swagger UI dimuat dari CDN, bukan dari file statis di server: file statis sering tidak ikut ter-deploy di Vercel.
 // Pengguna menempelkan token login di halaman ini, jadi versinya dikunci persis dan diperiksa dengan integrity.
@@ -28,7 +29,10 @@ export function setupDocs(app: INestApplication) {
   let document: OpenAPIObject | undefined;
   const http = app.getHttpAdapter();
   http.get('/api/v1/docs', (_req: unknown, res: { type(t: string): { send(b: string): void } }) => res.type('html').send(PAGE));
-  http.get('/api/v1/docs-json', (_req: unknown, res: { json(b: unknown): void }) => {
+  http.get('/api/v1/docs-json', async (_req: unknown, res: { json(b: unknown): void }) => {
+    // Plugin Swagger hanya jalan di `nest build`; Vercel dan Vitest mengompilasi sendiri, jadi keterangan DTO dimuat dari file buatan skrip.
+    // Bila gagal, dokumentasi tetap terbit (tanpa isi skema); server tidak ikut mati.
+    if (!document) await SwaggerModule.loadPluginMetadata(metadata).catch((err: unknown) => console.error('Metadata Swagger gagal dimuat', err));
     document ??= withPathParams(SwaggerModule.createDocument(
       app,
       new DocumentBuilder()

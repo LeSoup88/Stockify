@@ -1,4 +1,8 @@
 import type { INestApplication } from '@nestjs/common';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { http, startApp } from './helpers.js';
 
 describe('dokumentasi API (Swagger)', () => {
@@ -29,6 +33,29 @@ describe('dokumentasi API (Swagger)', () => {
     const text = JSON.stringify(spec.body);
     for (const secret of [process.env.JWT_SECRET, process.env.DATABASE_URL, 'sb_secret']) expect(text).not.toContain(secret!);
   });
+
+  it('skema berisi lengkap dan endpoint punya ringkasan', async () => {
+    const { body } = await http(app).get('/api/v1/docs-json').expect(200);
+    const schemas = body.components.schemas as Record<string, { properties?: Record<string, { minLength?: number; maxLength?: number }> }>;
+    const register = schemas.RegisterDto!.properties!;
+    expect(Object.keys(register)).toEqual(expect.arrayContaining(['name', 'email', 'password']));
+    expect(register.password!.minLength).toBeGreaterThan(0);
+    expect(register.name!.maxLength).toBeGreaterThan(0);
+    const empty = Object.entries(schemas).filter(([, s]) => Object.keys(s.properties ?? {}).length === 0).map(([n]) => n);
+    expect(empty).toEqual([]);
+    expect(body.paths['/api/v1/auth/login'].post.summary).toBeTruthy();
+    // Unggah bukti transfer tetap multipart dengan berkas `proof`.
+    const upload = body.paths['/api/v1/households/{h}/settlements'].post.requestBody.content['multipart/form-data'].schema;
+    expect(upload.properties.proof).toMatchObject({ type: 'string', format: 'binary' });
+  });
+
+  it('src/metadata.ts tidak tertinggal dari DTO dan controller', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'swagger-'));
+    execFileSync(process.execPath, ['scripts/swagger-metadata.mjs', dir], { stdio: 'ignore' });
+    const fresh = readFileSync(join(dir, 'metadata.ts'), 'utf8');
+    // Jika gagal: jalankan `npm run docs:metadata` lalu commit src/metadata.ts.
+    expect(readFileSync('src/metadata.ts', 'utf8')).toBe(fresh);
+  }, 60_000);
 
   it('endpoint lain tetap butuh login', async () => {
     await http(app).get('/api/v1/me').expect(401);
