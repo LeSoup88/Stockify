@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { StorageService } from '../src/storage/storage.service.js';
 import { bearer, FakeStorage, http, kosMelati, type Person, startApp, struk } from './helpers.js';
@@ -262,6 +262,26 @@ describe('StorageService (REST Supabase)', () => {
     expect(error.code).toBe('STORAGE_UNAVAILABLE');
     expect(JSON.stringify(error.getResponse?.() ?? '') + error.message).not.toContain(KEY);
     await expect(real.remove(['h/x.png'])).resolves.toBeUndefined();
+  });
+
+  it('kunci salah tempel (memuat baris baru) tidak masuk log', async () => {
+    const bad = 'sb_secret_RAHASIA\nSISA_KUNCI';
+    process.env.SUPABASE_SECRET_KEY = bad;
+    // Seperti fetch asli: header berisi baris baru dilempar dengan isi header di pesannya.
+    vi.stubGlobal('fetch', async (_url: string, init: { headers: Record<string, string> }) => {
+      throw new TypeError(`Headers.append: "${init.headers.apikey}" is an invalid header value.`);
+    });
+    const logged: string[] = [];
+    const spy = (m: unknown) => void logged.push(String(m));
+    const logger = vi.spyOn(Logger.prototype, 'error').mockImplementation(spy);
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(spy);
+    await real.upload('h/x.png', PNG, 'image/png').catch(() => {});
+    await real.signedUrl('h/x.png').catch(() => {});
+    await real.remove(['h/x.png']);
+    logger.mockRestore();
+    warn.mockRestore();
+    expect(logged).toHaveLength(3);
+    expect(logged.join('\n')).not.toMatch(/RAHASIA|SISA_KUNCI/);
   });
 
   it('env kosong: unggah gagal rapi, hapus diam', async () => {

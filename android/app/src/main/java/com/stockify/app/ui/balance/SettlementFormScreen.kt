@@ -28,6 +28,7 @@ import com.stockify.app.R
 import com.stockify.app.data.remote.ApiException
 import com.stockify.app.data.repository.AccountRepository
 import com.stockify.app.data.repository.BalanceRepository
+import com.stockify.app.data.remote.decodeSampled
 import com.stockify.app.model.BalanceDetail
 import com.stockify.app.model.MAX_PROOF_BYTES
 import com.stockify.app.model.ProofFile
@@ -97,7 +98,9 @@ class SettlementFormViewModel(
                     null
                 }
             }
+            // Gambar rusak atau format yang tidak didukung HP ditolak di sini, supaya tidak terlampir tanpa terlihat.
             val error = proofSizeError(read?.first?.size ?: 0)
+                ?: if (withContext(Dispatchers.IO) { decodeSampled(read!!.first, 200) } == null) "Gambar tidak bisa dibaca. Pilih gambar lain." else null
             proofError = error
             if (error == null && read != null) proof = ProofFile(read.first, read.second)
             clearError()

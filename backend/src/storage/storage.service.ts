@@ -7,6 +7,11 @@ const TIMEOUT_MS = 8_000;
 const unavailable = () =>
   new AppError(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan bukti sedang bermasalah. Coba lagi sebentar lagi.');
 
+/** Pesan buatan kita sendiri (status HTTP), aman dicatat. Pesan error dari `fetch` bisa memuat isi header, termasuk kunci. */
+class StorageFailure extends Error {}
+
+const safe = (error: unknown) => (error instanceof StorageFailure ? error.message : error instanceof Error ? error.name : 'tidak diketahui');
+
 /**
  * Supabase Storage lewat REST bawaan (`fetch`, tanpa library). Kunci `sb_secret_…` bukan JWT:
  * dikirim lewat header `apikey`, bukan `Authorization: Bearer`. Kunci tidak pernah masuk log atau pesan error.
@@ -24,7 +29,7 @@ export class StorageService {
 
   private async call(path: string, init: { method: string; headers?: Record<string, string>; body?: BodyInit }) {
     const settings = this.settings();
-    if (!settings) throw new Error('Storage belum dikonfigurasi.');
+    if (!settings) throw new StorageFailure('Storage belum dikonfigurasi.');
     return fetch(`${settings.base}${path}`, {
       ...init,
       headers: { apikey: settings.key, ...init.headers },
@@ -34,7 +39,7 @@ export class StorageService {
 
   /** Hanya nama kelas error dan status yang dicatat. */
   private fail(action: string, error: unknown): never {
-    this.logger.error(`${action} gagal: ${error instanceof Error ? error.message : 'tidak diketahui'}`);
+    this.logger.error(`${action} gagal: ${safe(error)}`);
     throw unavailable();
   }
 
@@ -46,7 +51,7 @@ export class StorageService {
         headers: { 'Content-Type': contentType, 'x-upsert': 'false' },
         body: new Uint8Array(bytes),
       });
-      if (!res.ok) throw new Error(`status ${res.status}`);
+      if (!res.ok) throw new StorageFailure(`status ${res.status}`);
     } catch (error) {
       this.fail('Unggah bukti', error);
     }
@@ -61,9 +66,9 @@ export class StorageService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prefixes: paths }),
       });
-      if (!res.ok) throw new Error(`status ${res.status}`);
+      if (!res.ok) throw new StorageFailure(`status ${res.status}`);
     } catch (error) {
-      this.logger.warn(`Hapus ${paths.length} file bukti gagal: ${error instanceof Error ? error.message : 'tidak diketahui'}`);
+      this.logger.warn(`Hapus ${paths.length} file bukti gagal: ${safe(error)}`);
     }
   }
 
@@ -75,9 +80,9 @@ export class StorageService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ expiresIn: 300 }),
       });
-      if (!res.ok) throw new Error(`status ${res.status}`);
+      if (!res.ok) throw new StorageFailure(`status ${res.status}`);
       const { signedURL } = (await res.json()) as { signedURL?: string };
-      if (!signedURL) throw new Error('jawaban tanpa signedURL');
+      if (!signedURL) throw new StorageFailure('jawaban tanpa signedURL');
       const settings = this.settings()!;
       return signedURL.startsWith('http') ? signedURL : `${settings.base}${signedURL.replace(/^\/storage\/v1/, '')}`;
     } catch (error) {
