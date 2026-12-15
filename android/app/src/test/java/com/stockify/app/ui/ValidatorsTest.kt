@@ -37,4 +37,16 @@ class ValidatorsTest {
         assertNotNull(stockNumberError("10000"))
         assertNotNull(stockNumberError(""))
     }
+
+    @Test
+    fun `nominal pelunasan Rp1 sampai sisa utang, alasan tolak 1-200 karakter`() {
+        assertNotNull(settlementAmountError("", 10_000))
+        assertNotNull(settlementAmountError("0", 10_000))
+        assertNull(settlementAmountError("1", 10_000))
+        assertNull(settlementAmountError("10000", 10_000))
+        assertEquals("Maksimal Rp10.000, sebesar sisa utang.", settlementAmountError("10001", 10_000))
+        assertNotNull(rejectReasonError("   "))
+        assertNull(rejectReasonError(" Transfer belum masuk "))
+        assertNotNull(rejectReasonError("x".repeat(201)))
+    }
 }

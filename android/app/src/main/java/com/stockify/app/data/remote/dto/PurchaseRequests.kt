@@ -21,3 +21,10 @@ data class PurchaseRequest(
     val participantIds: List<String>,
     val lines: List<PurchaseLineRequest>,
 )
+
+/** [id] dibuat aplikasi, seperti pembelian. */
+@Serializable
+data class CashSettlementRequest(val id: String, val fromUserId: String, val amount: Long)
+
+@Serializable
+data class RejectRequest(val reason: String)

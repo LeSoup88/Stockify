@@ -41,3 +41,17 @@ const val MAX_QUANTITY = 9999
 
 fun stockNumberError(digits: String) =
     "Isi angka 0–$MAX_QUANTITY.".takeIf { (digits.toIntOrNull() ?: -1) !in 0..MAX_QUANTITY }
+
+/** Nominal pelunasan: Rp1 sampai sisa utang (B12). [digits] dari MoneyField. */
+fun settlementAmountError(digits: String, max: Long) = when {
+    (digits.toLongOrNull() ?: 0) < 1 -> "Isi nominal minimal Rp1."
+    digits.toLong() > max -> "Maksimal ${rupiah(max)}, sebesar sisa utang."
+    else -> null
+}
+
+/** Alasan penolakan 1–200 karakter. */
+fun rejectReasonError(reason: String) = when {
+    reason.isBlank() -> "Tulis alasan penolakan."
+    reason.trim().length > 200 -> "Maksimal 200 karakter."
+    else -> null
+}

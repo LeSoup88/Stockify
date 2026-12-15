@@ -36,6 +36,7 @@ import com.stockify.app.ui.TabViewModel
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.Avatar
 import com.stockify.app.ui.components.EmptyState
+import com.stockify.app.ui.components.SmallButton
 import com.stockify.app.ui.components.TabTitle
 import com.stockify.app.ui.components.largeText
 import com.stockify.app.ui.rupiah
@@ -60,9 +61,14 @@ fun balanceColor(balance: Long): Color = when {
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/** D1. Tombol Bayar dan pengajuan menunggu menyusul di tahap 4. */
+/** D1. */
 @Composable
-fun BalanceScreen(onRemoved: () -> Unit, onOpen: (userId: String) -> Unit, onPurchase: () -> Unit) {
+fun BalanceScreen(
+    onRemoved: () -> Unit,
+    onOpen: (userId: String) -> Unit,
+    onPay: (userId: String) -> Unit,
+    onPurchase: () -> Unit,
+) {
     val viewModel = appViewModel { BalanceViewModel(it.accountRepository, it.balanceRepository) }
     val balances = viewModel.balances
     TabScreen(
@@ -89,7 +95,7 @@ fun BalanceScreen(onRemoved: () -> Unit, onOpen: (userId: String) -> Unit, onPur
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (person in balances.people) PersonRow(person) { onOpen(person.userId) }
+            for (person in balances.people) PersonRow(person, { onPay(person.userId) }) { onOpen(person.userId) }
         }
     }
 }
@@ -121,10 +127,12 @@ fun balanceText(balance: Long) = when {
 }
 
 @Composable
-private fun PersonRow(person: PersonBalance, onClick: () -> Unit) {
+private fun PersonRow(person: PersonBalance, onPay: () -> Unit, onClick: () -> Unit) {
     val large = largeText
+    // Utangku sudah tertulis di keterangan, jadi tempat nominalnya dipakai tombol Bayar.
     val amount = @Composable {
-        Text(rupiah(kotlin.math.abs(person.balance)), color = balanceColor(person.balance), style = MaterialTheme.typography.bodyLarge)
+        if (person.balance < 0) SmallButton("Bayar", onPay)
+        else Text(rupiah(person.balance), color = balanceColor(person.balance), style = MaterialTheme.typography.bodyLarge)
     }
     Surface(onClick, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large) {
         Row(

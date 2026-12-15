@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.stockify.app.R
+import com.stockify.app.ui.theme.StockifyColors
 
 /**
  * Kerangka layar: bisa digulir, tidak tertutup keyboard atau bar sistem.
@@ -106,6 +107,30 @@ fun InfoBox(text: String, modifier: Modifier = Modifier, isError: Boolean = fals
                 contentDescription = null,
             )
             Text(text, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Peringatan kuning, mis. "Cek mutasi rekeningmu dulu". [action] mis. tautan "Tinjau dulu". */
+@Composable
+fun WarningBox(
+    text: String,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int = R.drawable.ic_triangle_alert,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        shape = MaterialTheme.shapes.medium,
+        color = StockifyColors.Warning.container,
+        contentColor = StockifyColors.Warning.text,
+    ) {
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(icon), contentDescription = null)
+            Column {
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+                action?.invoke()
+            }
         }
     }
 }

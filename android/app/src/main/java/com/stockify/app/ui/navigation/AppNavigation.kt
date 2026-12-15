@@ -14,6 +14,8 @@ import com.stockify.app.data.remote.ApiException
 import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.balance.BalanceDetailScreen
 import com.stockify.app.ui.balance.BalanceScreen
+import com.stockify.app.ui.balance.ReviewScreen
+import com.stockify.app.ui.balance.SettlementFormScreen
 import com.stockify.app.ui.household.HouseholdScreen
 import com.stockify.app.ui.household.ManageHouseholdScreen
 import com.stockify.app.ui.profile.AvatarScreen
@@ -67,6 +69,10 @@ object Routes {
     fun purchase(id: String) = "purchases/$id"
     const val BALANCE = "balances/{userId}"
     fun balance(userId: String) = "balances/$userId"
+    const val PAY = "balances/{userId}/pay"
+    fun pay(userId: String) = "balances/$userId/pay"
+    const val REVIEW = "settlements/{id}/review"
+    fun review(id: String) = "settlements/$id/review"
     fun editItem(id: String) = "stock/edit/$id"
 }
 
@@ -198,6 +204,7 @@ fun AppNavigation() {
                     BalanceScreen(
                         onRemoved = { navController.restartAt(Routes.GATE) },
                         onOpen = { navController.navigate(Routes.balance(it)) },
+                        onPay = { navController.navigate(Routes.pay(it)) },
                         onPurchase = { navController.navigate(Routes.newPurchase()) },
                     )
                 }
@@ -206,6 +213,23 @@ fun AppNavigation() {
                         entry.arguments?.getString("userId").orEmpty(),
                         onBack = { navController.popBackStack() },
                         onOpenPurchase = { navController.navigate(Routes.purchase(it)) },
+                        onPay = { navController.navigate(Routes.pay(it)) },
+                    )
+                }
+                composable(Routes.PAY) { entry ->
+                    SettlementFormScreen(
+                        entry.arguments?.getString("userId").orEmpty(),
+                        receiving = false,
+                        onBack = { navController.popBackStack() },
+                        onDone = { navController.popBackStack() },
+                        onReview = { navController.navigate(Routes.review(it)) },
+                    )
+                }
+                composable(Routes.REVIEW) { entry ->
+                    ReviewScreen(
+                        entry.arguments?.getString("id").orEmpty(),
+                        onBack = { navController.popBackStack() },
+                        onDone = { navController.popBackStack() },
                     )
                 }
                 composable(Tab.HOUSEHOLD.route) {

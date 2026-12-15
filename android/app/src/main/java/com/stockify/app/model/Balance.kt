@@ -12,13 +12,32 @@ data class PersonBalance(
     val balance: Long,
 )
 
-/** Jawaban GET …/balances. Pengajuan menunggu ditampilkan mulai tahap 4. */
+/** Pengajuan pelunasan yang belum ditanggapi. */
 @Serializable
-data class Balances(val receivable: Long, val debt: Long, val people: List<PersonBalance>)
+data class PendingSettlement(
+    val id: String,
+    val fromUserId: String,
+    val toUserId: String,
+    val amount: Long,
+    val createdAt: String,
+)
+
+/** Jawaban GET …/balances. [pending]: pengajuan dari atau kepadaku. */
+@Serializable
+data class Balances(
+    val receivable: Long,
+    val debt: Long,
+    val people: List<PersonBalance>,
+    val pending: List<PendingSettlement> = emptyList(),
+)
+
+/** Jawaban aksi pelunasan. [status] "pending", "confirmed", atau "rejected". */
+@Serializable
+data class Settlement(val id: String, val fromUserId: String, val toUserId: String, val amount: Long, val status: String)
 
 /**
  * Satu baris riwayat berdua. [amount] searah dengan saldo: positif = piutangku bertambah.
- * [type] "purchase" atau "settlement"; pelunasan baru ada di tahap 4.
+ * [type] "purchase" atau "settlement". Pelunasan dengan [amount] positif berarti aku yang membayar.
  */
 @Serializable
 data class BalanceEntry(
@@ -27,8 +46,17 @@ data class BalanceEntry(
     val date: String,
     val amount: Long,
     val lines: List<PurchaseLine> = emptyList(),
-)
+    val status: String? = null,
+    val rejectReason: String? = null,
+) {
+    val isSettlement get() = type == "settlement"
+    val isPending get() = status == "pending"
+    val fromMe get() = amount > 0
+}
 
 /** Jawaban GET …/balances/:userId. */
 @Serializable
-data class BalanceDetail(val person: Person, val balance: Long, val history: List<BalanceEntry>)
+data class BalanceDetail(val person: Person, val balance: Long, val history: List<BalanceEntry>) {
+    /** Pengajuan menunggu dariku ([fromMe]) atau dari orang itu. Paling banyak satu per arah (B12). */
+    fun pending(fromMe: Boolean) = history.find { it.isSettlement && it.isPending && it.fromMe == fromMe }
+}

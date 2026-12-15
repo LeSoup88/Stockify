@@ -58,5 +58,8 @@ object StockifyColors {
     val Debt = StatusColors(container = Color(0xFFFFEDD5), text = Color(0xFF9A3412), dot = Color(0xFF9A3412))
     val Receivable = StatusColors(container = LightBlue, text = DarkBlue, dot = DarkBlue)
 
+    /** Kotak peringatan, mis. "Cek mutasi rekeningmu dulu". */
+    val Warning = StatusColors(container = Color(0xFFFEF3C7), text = Color(0xFF78350F), dot = Color(0xFF78350F))
+
     val Empty = StatusColors(container = Color(0xFFFEE2E2), text = Color(0xFF991B1B), dot = Color(0xFFDC2626))
 }

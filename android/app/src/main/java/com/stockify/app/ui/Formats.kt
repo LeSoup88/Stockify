@@ -18,6 +18,12 @@ private val FULL_DATE = DateTimeFormatter.ofPattern("d MMM yyyy", INDONESIAN)
 /** "26 Nov 2026" */
 fun fullDate(date: LocalDate): String = date.format(FULL_DATE)
 
+private val DATE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy, HH.mm", INDONESIAN)
+
+/** "26 Nov 2026, 14.20" di zona waktu HP. */
+fun dateTime(iso: String, zone: ZoneId = ZoneId.systemDefault()): String =
+    Instant.parse(iso).atZone(zone).format(DATE_TIME)
+
 /** Waktu dari server (UTC) menjadi tanggal di zona waktu HP. */
 fun localDate(iso: String, zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.parse(iso).atZone(zone).toLocalDate()

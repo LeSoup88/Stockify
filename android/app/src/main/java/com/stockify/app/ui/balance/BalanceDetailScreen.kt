@@ -32,6 +32,7 @@ import com.stockify.app.ui.components.EmptyState
 import com.stockify.app.ui.components.ErrorState
 import com.stockify.app.ui.components.IconTile
 import com.stockify.app.ui.components.LoadingState
+import com.stockify.app.ui.components.PrimaryButton
 import com.stockify.app.ui.components.ScreenColumn
 import com.stockify.app.ui.components.SummaryCard
 import com.stockify.app.ui.components.largeText
@@ -74,7 +75,12 @@ fun pairText(name: String, balance: Long) = when {
 
 /** D2. Pelunasan dan tombol Bayar / Catat Penerimaan menyusul di tahap 4. */
 @Composable
-fun BalanceDetailScreen(userId: String, onBack: () -> Unit, onOpenPurchase: (purchaseId: String) -> Unit) {
+fun BalanceDetailScreen(
+    userId: String,
+    onBack: () -> Unit,
+    onOpenPurchase: (purchaseId: String) -> Unit,
+    onPay: (userId: String) -> Unit,
+) {
     val viewModel = appViewModel { BalanceDetailViewModel(it.accountRepository, it.balanceRepository, userId) }
     // Dimuat ulang setelah kembali dari C4, karena pembeliannya mungkin dihapus.
     LifecycleResumeEffect(Unit) {
@@ -82,7 +88,15 @@ fun BalanceDetailScreen(userId: String, onBack: () -> Unit, onOpenPurchase: (pur
         onPauseOrDispose {}
     }
     val detail = viewModel.detail
-    ScreenColumn(title = detail?.let { "Kamu & ${it.person.name}" } ?: "Saldo", onBack = onBack) {
+    ScreenColumn(
+        title = detail?.let { "Kamu & ${it.person.name}" } ?: "Saldo",
+        onBack = onBack,
+        bottom = {
+            if (detail != null && detail.balance < 0) {
+                PrimaryButton("Bayar ${rupiah(-detail.balance)}", { onPay(userId) })
+            }
+        },
+    ) {
         val loadError = viewModel.loadError
         when {
             detail != null -> Content(detail, onOpenPurchase)

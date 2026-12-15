@@ -13,6 +13,7 @@ class FormatsTest {
         assertEquals("Rp1.000.000.000", rupiah(1_000_000_000))
         assertEquals("26 Nov 2026", fullDate(LocalDate.of(2026, 11, 26)))
         assertEquals("Desember 2026", monthLabel(LocalDate.of(2026, 12, 15)))
+        assertEquals("26 Nov 2026, 14.20", dateTime("2026-11-26T07:20:00Z", ZoneId.of("Asia/Jakarta")))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.stockify.app.data.remote
 
+import com.stockify.app.data.remote.dto.CashSettlementRequest
 import com.stockify.app.data.remote.dto.ChangePasswordRequest
 import com.stockify.app.data.remote.dto.CreateEntryRequest
 import com.stockify.app.data.remote.dto.HouseholdNameRequest
@@ -8,6 +9,7 @@ import com.stockify.app.data.remote.dto.LoginRequest
 import com.stockify.app.data.remote.dto.PurchaseRequest
 import com.stockify.app.data.remote.dto.QuantityRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
+import com.stockify.app.data.remote.dto.RejectRequest
 import com.stockify.app.data.remote.dto.StatusRequest
 import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.AuthResult
@@ -20,12 +22,14 @@ import com.stockify.app.model.Item
 import com.stockify.app.model.Me
 import com.stockify.app.model.Purchase
 import com.stockify.app.model.PurchasePage
+import com.stockify.app.model.Settlement
 import com.stockify.app.model.ShoppingEntry
 import com.stockify.app.model.TokenResult
 import com.stockify.app.model.UserResult
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.JsonObject
 import okhttp3.Interceptor
+import okhttp3.MultipartBody
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -126,6 +130,22 @@ interface StockifyApi {
 
     @GET("households/{h}/balances/{userId}")
     suspend fun balance(@Path("h") householdId: String, @Path("userId") userId: String): BalanceDetail
+
+    /** Multipart (API.md), supaya bukti transfer di tahap 7 cukup menambah satu bagian. */
+    @POST("households/{h}/settlements")
+    suspend fun createSettlement(@Path("h") householdId: String, @Body body: MultipartBody): Settlement
+
+    @POST("households/{h}/settlements/cash")
+    suspend fun recordCash(@Path("h") householdId: String, @Body body: CashSettlementRequest): Settlement
+
+    @POST("households/{h}/settlements/{id}/confirm")
+    suspend fun confirmSettlement(@Path("h") householdId: String, @Path("id") id: String): Settlement
+
+    @POST("households/{h}/settlements/{id}/reject")
+    suspend fun rejectSettlement(@Path("h") householdId: String, @Path("id") id: String, @Body body: RejectRequest): Settlement
+
+    @DELETE("households/{h}/settlements/{id}")
+    suspend fun cancelSettlement(@Path("h") householdId: String, @Path("id") id: String)
 }
 
 fun createStockifyApi(baseUrl: String, auth: Interceptor): StockifyApi {
