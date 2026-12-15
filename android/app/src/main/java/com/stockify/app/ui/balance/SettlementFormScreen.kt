@@ -50,6 +50,7 @@ class SettlementFormViewModel(
     private val repository: BalanceRepository,
     private val userId: String,
     val receiving: Boolean,
+    private val oldHousehold: String?,
 ) : FormViewModel() {
     /** Satu form = satu ID, termasuk setelah rotasi dan "Coba lagi", jadi tidak tercatat dobel. */
     private val id = UUID.randomUUID().toString()
@@ -89,7 +90,7 @@ class SettlementFormViewModel(
 
     private suspend fun fetch() {
         val first = detail == null
-        detail = repository.get(account.householdId(), userId)
+        detail = repository.get(account.householdId(oldHousehold), userId)
         if (first && max > 0) amount = max.toString()
     }
 
@@ -105,7 +106,7 @@ class SettlementFormViewModel(
                 confirming = true
                 return@submit
             }
-            val household = account.householdId()
+            val household = account.householdId(oldHousehold)
             try {
                 val saved = if (receiving) repository.recordCash(household, id, userId, amount.toLong())
                 else repository.propose(household, id, userId, amount.toLong())
@@ -131,13 +132,14 @@ class SettlementFormViewModel(
 @Composable
 fun SettlementFormScreen(
     userId: String,
+    oldHousehold: String?,
     receiving: Boolean,
     onBack: () -> Unit,
     onDone: () -> Unit,
     onReview: (settlementId: String) -> Unit,
 ) {
     val viewModel = appViewModel {
-        SettlementFormViewModel(it.accountRepository, it.balanceRepository, userId, receiving)
+        SettlementFormViewModel(it.accountRepository, it.balanceRepository, userId, receiving, oldHousehold)
     }
     // Juga setelah kembali dari D4: pengajuan yang menghalangi mungkin sudah ditanggapi.
     LifecycleResumeEffect(Unit) {

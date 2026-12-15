@@ -35,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -65,18 +66,32 @@ object Routes {
     const val EDIT_ITEM = "stock/edit/{id}"
     const val NEW_PURCHASE = "purchase/new?entries={entries}"
     fun newPurchase(entryIds: List<String> = emptyList()) = "purchase/new?entries=${entryIds.joinToString(",")}"
-    const val PURCHASE = "purchases/{id}"
-    fun purchase(id: String) = "purchases/$id"
-    const val BALANCE = "balances/{userId}"
-    fun balance(userId: String) = "balances/$userId"
-    const val PAY = "balances/{userId}/pay"
-    fun pay(userId: String) = "balances/$userId/pay"
-    const val RECEIVE = "balances/{userId}/receive"
-    fun receive(userId: String) = "balances/$userId/receive"
-    const val REVIEW = "settlements/{id}/review"
-    fun review(id: String) = "settlements/$id/review"
     fun editItem(id: String) = "stock/edit/$id"
+
+    // Layar saldo dan struk juga dipakai untuk household lama (N2). `old` null = household aktif.
+    private const val OLD = "?old={old}"
+    private fun old(household: String?) = household?.let { "?old=$it" }.orEmpty()
+    const val OLD_BALANCE = "old-balance/{old}"
+    fun oldBalance(household: String) = "old-balance/$household"
+    const val PURCHASE = "purchases/{id}$OLD"
+    fun purchase(id: String, old: String? = null) = "purchases/$id${old(old)}"
+    const val BALANCE = "balances/{userId}$OLD"
+    fun balance(userId: String, old: String?) = "balances/$userId${old(old)}"
+    const val PAY = "balances/{userId}/pay$OLD"
+    fun pay(userId: String, old: String?) = "balances/$userId/pay${old(old)}"
+    const val RECEIVE = "balances/{userId}/receive$OLD"
+    fun receive(userId: String, old: String?) = "balances/$userId/receive${old(old)}"
+    const val REVIEW = "settlements/{id}/review$OLD"
+    fun review(id: String, old: String?) = "settlements/$id/review${old(old)}"
 }
+
+private val oldArgument = listOf(
+    navArgument("old") {
+        nullable = true
+        defaultValue = null
+    },
+)
+private val NavBackStackEntry.old get() = arguments?.getString("old")
 
 /** Pindah ke [route] dan membuang semua layar sebelumnya beserta ViewModel-nya. */
 private fun NavHostController.restartAt(route: String) =
@@ -194,51 +209,68 @@ fun AppNavigation() {
                         },
                     )
                 }
-                composable(Routes.PURCHASE) { entry ->
+                composable(Routes.PURCHASE, oldArgument) { entry ->
                     PurchaseDetailScreen(
                         entry.arguments?.getString("id").orEmpty(),
+                        entry.old,
                         onBack = { navController.popBackStack() },
                     )
                 }
                 composable(Tab.BALANCE.route) {
                     BalanceScreen(
-                        onOpen = { navController.navigate(Routes.balance(it)) },
-                        onPay = { navController.navigate(Routes.pay(it)) },
-                        onReview = { navController.navigate(Routes.review(it)) },
+                        onOpenOld = { navController.navigate(Routes.oldBalance(it)) },
+                        onOpen = { navController.navigate(Routes.balance(it, null)) },
+                        onPay = { navController.navigate(Routes.pay(it, null)) },
+                        onReview = { navController.navigate(Routes.review(it, null)) },
                         onPurchase = { navController.navigate(Routes.newPurchase()) },
                     )
                 }
-                composable(Routes.BALANCE) { entry ->
-                    BalanceDetailScreen(
-                        entry.arguments?.getString("userId").orEmpty(),
+                composable(Routes.OLD_BALANCE) { entry ->
+                    BalanceScreen(
+                        entry.old,
                         onBack = { navController.popBackStack() },
-                        onOpenPurchase = { navController.navigate(Routes.purchase(it)) },
-                        onPay = { navController.navigate(Routes.pay(it)) },
-                        onReceive = { navController.navigate(Routes.receive(it)) },
-                        onReview = { navController.navigate(Routes.review(it)) },
+                        onOpenOld = {},
+                        onOpen = { navController.navigate(Routes.balance(it, entry.old)) },
+                        onPay = { navController.navigate(Routes.pay(it, entry.old)) },
+                        onReview = { navController.navigate(Routes.review(it, entry.old)) },
+                        onPurchase = {},
                     )
                 }
-                composable(Routes.PAY) { entry ->
+                composable(Routes.BALANCE, oldArgument) { entry ->
+                    BalanceDetailScreen(
+                        entry.arguments?.getString("userId").orEmpty(),
+                        entry.old,
+                        onBack = { navController.popBackStack() },
+                        onOpenPurchase = { navController.navigate(Routes.purchase(it, entry.old)) },
+                        onPay = { navController.navigate(Routes.pay(it, entry.old)) },
+                        onReceive = { navController.navigate(Routes.receive(it, entry.old)) },
+                        onReview = { navController.navigate(Routes.review(it, entry.old)) },
+                    )
+                }
+                composable(Routes.PAY, oldArgument) { entry ->
                     SettlementFormScreen(
                         entry.arguments?.getString("userId").orEmpty(),
+                        entry.old,
                         receiving = false,
                         onBack = { navController.popBackStack() },
                         onDone = { navController.popBackStack() },
-                        onReview = { navController.navigate(Routes.review(it)) },
+                        onReview = { navController.navigate(Routes.review(it, entry.old)) },
                     )
                 }
-                composable(Routes.RECEIVE) { entry ->
+                composable(Routes.RECEIVE, oldArgument) { entry ->
                     SettlementFormScreen(
                         entry.arguments?.getString("userId").orEmpty(),
+                        entry.old,
                         receiving = true,
                         onBack = { navController.popBackStack() },
                         onDone = { navController.popBackStack() },
-                        onReview = { navController.navigate(Routes.review(it)) },
+                        onReview = { navController.navigate(Routes.review(it, entry.old)) },
                     )
                 }
-                composable(Routes.REVIEW) { entry ->
+                composable(Routes.REVIEW, oldArgument) { entry ->
                     ReviewScreen(
                         entry.arguments?.getString("id").orEmpty(),
+                        entry.old,
                         onBack = { navController.popBackStack() },
                         onDone = { navController.popBackStack() },
                     )
@@ -273,6 +305,7 @@ fun AppNavigation() {
                     StartScreen(
                         onCreate = { navController.navigate(Routes.CREATE_HOUSEHOLD) },
                         onJoin = { navController.navigate(Routes.JOIN_HOUSEHOLD) },
+                        onOpenOld = { navController.navigate(Routes.oldBalance(it)) },
                         onProfile = { navController.navigate(Routes.PROFILE) },
                     )
                 }
@@ -311,10 +344,13 @@ fun AppNavigation() {
         )
     }
 
-    // Dikeluarkan atau household dihapus, dari layar mana pun. Penjelasannya ada di layar Mulai.
+    // Dikeluarkan, household dihapus, atau saldo household lama selesai, dari layar mana pun.
     LaunchedEffect(Unit) {
         container.accountRepository.closed.collect { id ->
             if (container.accountRepository.closeHousehold(id)) navController.restartAt(Routes.GATE)
+            else if (navController.popBackStack(Routes.OLD_BALANCE, inclusive = true)) {
+                showMessage("Saldomu di household lama sudah selesai")
+            }
         }
     }
 

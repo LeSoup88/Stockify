@@ -62,6 +62,7 @@ class BalanceDetailViewModel(
     private val account: AccountRepository,
     private val repository: BalanceRepository,
     private val userId: String,
+    private val oldHousehold: String?,
 ) : FormViewModel() {
     var detail by mutableStateOf<BalanceDetail?>(null)
         private set
@@ -75,7 +76,7 @@ class BalanceDetailViewModel(
         loadError = null
         viewModelScope.launch {
             try {
-                detail = repository.get(account.householdId(), userId)
+                detail = repository.get(account.householdId(oldHousehold), userId)
             } catch (e: ApiException) {
                 loadError = e.message
             }
@@ -85,7 +86,7 @@ class BalanceDetailViewModel(
     /** Batalkan pengajuanku yang belum ditanggapi. Gagal pun dimuat ulang, karena mungkin baru ditanggapi. */
     fun cancel(entry: BalanceEntry) = submit {
         try {
-            repository.cancel(account.householdId(), entry.id)
+            repository.cancel(account.householdId(oldHousehold), entry.id)
             message = "Pengajuan ${rupiah(entry.amount)} dibatalkan"
         } finally {
             load()
@@ -100,17 +101,18 @@ fun pairText(name: String, balance: Long) = when {
     else -> "Kamu dan $name sudah lunas"
 }
 
-/** D2. */
+/** D2. [oldHousehold]: ID household lama (N2), null = household aktif. */
 @Composable
 fun BalanceDetailScreen(
     userId: String,
+    oldHousehold: String?,
     onBack: () -> Unit,
     onOpenPurchase: (purchaseId: String) -> Unit,
     onPay: (userId: String) -> Unit,
     onReceive: (userId: String) -> Unit,
     onReview: (settlementId: String) -> Unit,
 ) {
-    val viewModel = appViewModel { BalanceDetailViewModel(it.accountRepository, it.balanceRepository, userId) }
+    val viewModel = appViewModel { BalanceDetailViewModel(it.accountRepository, it.balanceRepository, userId, oldHousehold) }
     // Dimuat ulang setelah kembali dari C4, D3, D4, atau D5.
     LifecycleResumeEffect(Unit) {
         viewModel.load()

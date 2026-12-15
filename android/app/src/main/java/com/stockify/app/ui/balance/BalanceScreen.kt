@@ -36,6 +36,7 @@ import com.stockify.app.ui.TabViewModel
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.Avatar
 import com.stockify.app.ui.components.EmptyState
+import com.stockify.app.ui.components.InfoBox
 import com.stockify.app.ui.components.SmallButton
 import com.stockify.app.ui.components.SummaryCard
 import com.stockify.app.ui.components.TabTitle
@@ -44,8 +45,11 @@ import com.stockify.app.ui.rupiah
 import com.stockify.app.ui.theme.StockifyColors
 
 /** D1. */
-class BalanceViewModel(account: AccountRepository, private val repository: BalanceRepository) :
-    TabViewModel(account) {
+class BalanceViewModel(
+    account: AccountRepository,
+    private val repository: BalanceRepository,
+    oldHousehold: String?,
+) : TabViewModel(account, oldHousehold) {
     var balances by mutableStateOf<Balances?>(null)
         private set
 
@@ -62,22 +66,34 @@ fun balanceColor(balance: Long): Color = when {
     else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/** D1. */
+/** D1. [oldHousehold]: ID household lama yang dibuka dari kartu N2, null = tab Saldo. */
 @Composable
 fun BalanceScreen(
+    oldHousehold: String? = null,
+    onBack: (() -> Unit)? = null,
+    onOpenOld: (householdId: String) -> Unit,
     onOpen: (userId: String) -> Unit,
     onPay: (userId: String) -> Unit,
     onReview: (settlementId: String) -> Unit,
     onPurchase: () -> Unit,
 ) {
-    val viewModel = appViewModel { BalanceViewModel(it.accountRepository, it.balanceRepository) }
+    val viewModel = appViewModel { BalanceViewModel(it.accountRepository, it.balanceRepository, oldHousehold) }
     val balances = viewModel.balances
     TabScreen(
         viewModel,
         loaded = balances != null,
-        header = { TabTitle("Saldo", viewModel.me?.activeHousehold?.name.orEmpty()) },
+        title = "Saldo lama".takeIf { oldHousehold != null },
+        onBack = onBack,
+        header = {
+            val me = viewModel.me
+            if (oldHousehold == null) TabTitle("Saldo", me?.activeHousehold?.name.orEmpty())
+            else me?.outstandingHouseholds?.find { it.id == oldHousehold }?.let {
+                InfoBox("Kamu sudah bukan anggota ${it.name}. Di sini kamu hanya bisa melihat dan melunasi saldo yang tersisa.")
+            }
+        },
     ) {
         if (balances == null) return@TabScreen
+        if (oldHousehold == null) OutstandingCards(viewModel.me?.outstandingHouseholds.orEmpty(), onOpenOld)
         val totals = @Composable { modifier: Modifier ->
             Total("Piutangmu", balances.receivable, R.drawable.ic_arrow_down_left, StockifyColors.Receivable.container, modifier)
             Total("Utangmu", -balances.debt, R.drawable.ic_arrow_up_right, StockifyColors.Debt.container, modifier)
@@ -91,7 +107,7 @@ fun BalanceScreen(
             PendingCard("${name(pending.fromUserId)} · ${rupiah(pending.amount)}") { onReview(pending.id) }
         }
         Text("Per anggota", style = MaterialTheme.typography.titleMedium)
-        if (balances.people.all { it.balance == 0L }) {
+        if (oldHousehold == null && balances.people.all { it.balance == 0L }) {
             EmptyState(
                 R.drawable.ic_wallet,
                 "Semua sudah lunas. Saldo muncul setelah ada pembelian yang dipatungkan.",

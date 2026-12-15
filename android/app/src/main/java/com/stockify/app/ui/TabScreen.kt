@@ -21,8 +21,11 @@ import com.stockify.app.ui.components.ScreenColumn
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Dasar layar utama tiap tab. Data lama tetap tampil selama dimuat ulang. */
-abstract class TabViewModel(protected val account: AccountRepository) : FormViewModel() {
+/** Dasar layar utama tiap tab. Data lama tetap tampil selama dimuat ulang. [oldHousehold]: lihat N2. */
+abstract class TabViewModel(
+    protected val account: AccountRepository,
+    private val oldHousehold: String? = null,
+) : FormViewModel() {
     var me by mutableStateOf<Me?>(account.me.value)
         private set
     var loadError by mutableStateOf<String?>(null)
@@ -44,7 +47,7 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
         job = viewModelScope.launch {
             try {
                 me = account.refreshMe()
-                fetch(account.householdId())
+                fetch(account.householdId(oldHousehold))
             } catch (e: ApiException) {
                 // Sudah bukan anggota: AppNavigation menutup layar ini.
                 if (e.code != HOUSEHOLD_NOT_FOUND) loadError = e.message
@@ -63,7 +66,7 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
         request: suspend (householdId: String) -> Unit,
     ) = submit(*checks) {
         try {
-            request(account.householdId())
+            request(account.householdId(oldHousehold))
             // Pemuatan yang dimulai sebelum aksi ini selesai bisa membawa data lama.
             job?.cancel()
         } catch (e: ApiException) {
@@ -73,12 +76,14 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
     }
 }
 
-/** [header] selalu tampil; [content] hanya jika [loaded]. */
+/** [header] selalu tampil; [content] hanya jika [loaded]. [title] dan [onBack]: lihat [ScreenColumn]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabScreen(
     viewModel: TabViewModel,
     loaded: Boolean,
+    title: String? = null,
+    onBack: (() -> Unit)? = null,
     header: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -94,7 +99,7 @@ fun TabScreen(
         }
     }
     PullToRefreshBox(isRefreshing = viewModel.refreshing, onRefresh = { viewModel.load(pulled = true) }) {
-        ScreenColumn {
+        ScreenColumn(title = title, onBack = onBack) {
             header()
             val error = viewModel.loadError
             if (error != null) ErrorState(error, onRetry = { viewModel.load() })

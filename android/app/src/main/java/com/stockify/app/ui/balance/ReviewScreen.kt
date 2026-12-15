@@ -49,6 +49,7 @@ class ReviewViewModel(
     private val account: AccountRepository,
     private val repository: BalanceRepository,
     private val settlementId: String,
+    private val oldHousehold: String?,
 ) : FormViewModel() {
     /** null di dalam [Result] = sudah ditanggapi atau dibatalkan. */
     var review by mutableStateOf<Result<Review?>?>(null)
@@ -72,7 +73,7 @@ class ReviewViewModel(
         review = null
         viewModelScope.launch {
             review = try {
-                val balances = repository.list(account.householdId())
+                val balances = repository.list(account.householdId(oldHousehold))
                 val settlement = balances.pending.find { it.id == settlementId }
                 Result.success(settlement?.let { s -> Review(s, balances.people.find { it.userId == s.fromUserId }) })
             } catch (e: ApiException) {
@@ -88,7 +89,7 @@ class ReviewViewModel(
 
     fun confirm() = submit {
         respond {
-            val saved = repository.confirm(account.householdId(), settlementId)
+            val saved = repository.confirm(account.householdId(oldHousehold), settlementId)
             done = "Pelunasan ${rupiah(saved.amount)} dikonfirmasi"
         }
     }
@@ -100,7 +101,7 @@ class ReviewViewModel(
         }
         submit("reason" to rejectReasonError(reason)) {
             respond {
-                repository.reject(account.householdId(), settlementId, reason.trim())
+                repository.reject(account.householdId(oldHousehold), settlementId, reason.trim())
                 done = "Pengajuan ditolak"
             }
         }
@@ -119,8 +120,8 @@ class ReviewViewModel(
 
 /** D4. */
 @Composable
-fun ReviewScreen(settlementId: String, onBack: () -> Unit, onDone: () -> Unit) {
-    val viewModel = appViewModel { ReviewViewModel(it.accountRepository, it.balanceRepository, settlementId) }
+fun ReviewScreen(settlementId: String, oldHousehold: String?, onBack: () -> Unit, onDone: () -> Unit) {
+    val viewModel = appViewModel { ReviewViewModel(it.accountRepository, it.balanceRepository, settlementId, oldHousehold) }
     val showMessage = LocalShowMessage.current
     LaunchedEffect(viewModel.done) {
         viewModel.done?.let {

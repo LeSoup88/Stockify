@@ -157,7 +157,7 @@ private fun MemberCard(member: Member, viewModel: ManageHouseholdViewModel) {
             SmallButton("Keluarkan", { viewModel.confirming = ManageAction.Remove(member) }, modifier, !viewModel.busy, danger = true)
         }
         // Huruf besar: bertumpuk, supaya kata tidak terpotong.
-        if (largeText) Column(Modifier.padding(top = 12.dp)) { buttons(Modifier.fillMaxWidth()) }
+        if (largeText) Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) }
         else Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
     }
 }

@@ -54,14 +54,20 @@ class AccountRepository(
         return fresh
     }
 
-    /** true = household aktifku yang tertutup, jadi aplikasi kembali ke awal. */
+    /**
+     * true = household aktifku yang tertutup (ID kosong = memang sudah tidak ada), jadi aplikasi
+     * kembali ke awal. false = household lama yang saldonya sudah selesai.
+     */
     fun closeHousehold(id: String): Boolean {
         val me = _me.value ?: return true
-        val active = me.activeHousehold ?: return true
-        if (active.id != id) return false
-        _removedFrom.value = active.name
-        leftHousehold()
-        return true
+        val active = me.activeHousehold
+        if (active != null && active.id == id) {
+            _removedFrom.value = active.name
+            leftHousehold()
+            return true
+        }
+        _me.value = me.copy(outstandingHouseholds = me.outstandingHouseholds.filter { it.id != id })
+        return id.isEmpty() && active == null
     }
 
     /** Setelah keluar atau menghapus household sendiri, jadi tidak dianggap dikeluarkan. */
@@ -69,8 +75,9 @@ class AccountRepository(
         _me.value = _me.value?.copy(activeHousehold = null)
     }
 
-    /** ID household aktif. Belum punya household = error yang sama dengan dari server. */
-    suspend fun householdId(): String {
+    /** [old], atau ID household aktif. Belum punya household = error yang sama dengan dari server. */
+    suspend fun householdId(old: String? = null): String {
+        if (old != null) return old
         (me.value ?: refreshMe()).activeHousehold?.let { return it.id }
         closedHouseholds.trySend("")
         throw ApiException(HOUSEHOLD_NOT_FOUND, "Kamu sudah tidak punya household.")

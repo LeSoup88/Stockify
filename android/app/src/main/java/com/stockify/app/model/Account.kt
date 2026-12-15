@@ -24,6 +24,14 @@ data class ActiveHousehold(
     val showBalances: Boolean = false,
 )
 
+/** Household yang sudah kutinggalkan, tetapi saldonya belum selesai (kartu N2). */
+@Serializable
+data class OutstandingHousehold(val id: String, val name: String)
+
 /** Jawaban GET /me. */
 @Serializable
-data class Me(val user: User, val activeHousehold: ActiveHousehold? = null)
+data class Me(
+    val user: User,
+    val activeHousehold: ActiveHousehold? = null,
+    val outstandingHouseholds: List<OutstandingHousehold> = emptyList(),
+)

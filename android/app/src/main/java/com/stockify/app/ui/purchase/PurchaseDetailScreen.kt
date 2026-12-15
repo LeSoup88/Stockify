@@ -50,6 +50,7 @@ class PurchaseDetailViewModel(
     private val account: AccountRepository,
     private val repository: PurchaseRepository,
     private val purchaseId: String,
+    private val oldHousehold: String?,
 ) : FormViewModel() {
     var purchase by mutableStateOf<Purchase?>(null)
         private set
@@ -70,7 +71,7 @@ class PurchaseDetailViewModel(
         loadError = null
         viewModelScope.launch {
             try {
-                purchase = repository.get(account.householdId(), purchaseId)
+                purchase = repository.get(account.householdId(oldHousehold), purchaseId)
             } catch (e: ApiException) {
                 loadError = e.message
             }
@@ -78,14 +79,14 @@ class PurchaseDetailViewModel(
     }
 
     fun delete() = submit {
-        repository.delete(account.householdId(), purchaseId)
+        repository.delete(account.householdId(oldHousehold), purchaseId)
         done = "Pembelian dihapus"
     }
 }
 
 @Composable
-fun PurchaseDetailScreen(purchaseId: String, onBack: () -> Unit) {
-    val viewModel = appViewModel { PurchaseDetailViewModel(it.accountRepository, it.purchaseRepository, purchaseId) }
+fun PurchaseDetailScreen(purchaseId: String, oldHousehold: String?, onBack: () -> Unit) {
+    val viewModel = appViewModel { PurchaseDetailViewModel(it.accountRepository, it.purchaseRepository, purchaseId, oldHousehold) }
     val showMessage = LocalShowMessage.current
     LaunchedEffect(viewModel.done) {
         viewModel.done?.let {
