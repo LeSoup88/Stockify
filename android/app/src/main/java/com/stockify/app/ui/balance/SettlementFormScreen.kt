@@ -1,6 +1,7 @@
 package com.stockify.app.ui.balance
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.LocalContentColor
@@ -16,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
 import com.stockify.app.R
 import com.stockify.app.data.remote.ApiException
@@ -73,10 +75,6 @@ class SettlementFormViewModel(
 
     /** Pengajuan menunggu yang menghalangi: milikku (D3) atau miliknya yang harus ditinjau dulu (D5). */
     val blocking get() = detail?.pending(fromMe = !receiving)
-
-    init {
-        load()
-    }
 
     fun load() {
         loadError = null
@@ -141,6 +139,11 @@ fun SettlementFormScreen(
     val viewModel = appViewModel {
         SettlementFormViewModel(it.accountRepository, it.balanceRepository, userId, receiving)
     }
+    // Juga setelah kembali dari D4: pengajuan yang menghalangi mungkin sudah ditanggapi.
+    LifecycleResumeEffect(Unit) {
+        viewModel.load()
+        onPauseOrDispose {}
+    }
     val showMessage = LocalShowMessage.current
     LaunchedEffect(viewModel.done) {
         viewModel.done?.let {
@@ -150,7 +153,7 @@ fun SettlementFormScreen(
     }
     val detail = viewModel.detail
     val name = detail?.person?.name.orEmpty()
-    val canSave = detail != null && viewModel.max > 0 && viewModel.blocking == null
+    val canSave = detail != null && viewModel.max > 0
     ScreenColumn(
         title = when {
             detail == null -> null
@@ -168,7 +171,8 @@ fun SettlementFormScreen(
                         else -> "Ajukan Pelunasan"
                     },
                     { viewModel.save() },
-                    enabled = !viewModel.busy,
+                    // DESIGN bagian 8: nonaktif, bukan hilang, selama ada pengajuan yang menghalangi.
+                    enabled = !viewModel.busy && viewModel.blocking == null,
                 )
             }
         },
@@ -236,7 +240,7 @@ private fun Form(viewModel: SettlementFormViewModel, name: String, onReview: (St
                 icon = R.drawable.ic_clock,
             ) {
                 val color = LocalContentColor.current
-                TextButton({ onReview(blocking.id) }) {
+                TextButton({ onReview(blocking.id) }, contentPadding = PaddingValues(0.dp)) {
                     Text("Tinjau dulu", color = color, fontWeight = FontWeight.SemiBold, textDecoration = TextDecoration.Underline)
                 }
             }

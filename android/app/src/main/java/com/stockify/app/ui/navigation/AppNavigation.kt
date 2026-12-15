@@ -71,6 +71,8 @@ object Routes {
     fun balance(userId: String) = "balances/$userId"
     const val PAY = "balances/{userId}/pay"
     fun pay(userId: String) = "balances/$userId/pay"
+    const val RECEIVE = "balances/{userId}/receive"
+    fun receive(userId: String) = "balances/$userId/receive"
     const val REVIEW = "settlements/{id}/review"
     fun review(id: String) = "settlements/$id/review"
     fun editItem(id: String) = "stock/edit/$id"
@@ -205,6 +207,7 @@ fun AppNavigation() {
                         onRemoved = { navController.restartAt(Routes.GATE) },
                         onOpen = { navController.navigate(Routes.balance(it)) },
                         onPay = { navController.navigate(Routes.pay(it)) },
+                        onReview = { navController.navigate(Routes.review(it)) },
                         onPurchase = { navController.navigate(Routes.newPurchase()) },
                     )
                 }
@@ -214,12 +217,23 @@ fun AppNavigation() {
                         onBack = { navController.popBackStack() },
                         onOpenPurchase = { navController.navigate(Routes.purchase(it)) },
                         onPay = { navController.navigate(Routes.pay(it)) },
+                        onReceive = { navController.navigate(Routes.receive(it)) },
+                        onReview = { navController.navigate(Routes.review(it)) },
                     )
                 }
                 composable(Routes.PAY) { entry ->
                     SettlementFormScreen(
                         entry.arguments?.getString("userId").orEmpty(),
                         receiving = false,
+                        onBack = { navController.popBackStack() },
+                        onDone = { navController.popBackStack() },
+                        onReview = { navController.navigate(Routes.review(it)) },
+                    )
+                }
+                composable(Routes.RECEIVE) { entry ->
+                    SettlementFormScreen(
+                        entry.arguments?.getString("userId").orEmpty(),
+                        receiving = true,
                         onBack = { navController.popBackStack() },
                         onDone = { navController.popBackStack() },
                         onReview = { navController.navigate(Routes.review(it)) },

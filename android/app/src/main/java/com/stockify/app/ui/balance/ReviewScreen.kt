@@ -35,6 +35,7 @@ import com.stockify.app.ui.components.SecondaryButton
 import com.stockify.app.ui.components.StockifyCard
 import com.stockify.app.ui.components.StockifyTextField
 import com.stockify.app.ui.components.WarningBox
+import com.stockify.app.ui.components.largeText
 import com.stockify.app.ui.dateTime
 import com.stockify.app.ui.rejectReasonError
 import com.stockify.app.ui.rupiah
@@ -86,8 +87,10 @@ class ReviewViewModel(
     }
 
     fun confirm() = submit {
-        val saved = repository.confirm(account.householdId(), settlementId)
-        done = "Pelunasan ${rupiah(saved.amount)} dikonfirmasi"
+        respond {
+            val saved = repository.confirm(account.householdId(), settlementId)
+            done = "Pelunasan ${rupiah(saved.amount)} dikonfirmasi"
+        }
     }
 
     fun reject() {
@@ -96,8 +99,20 @@ class ReviewViewModel(
             return
         }
         submit("reason" to rejectReasonError(reason)) {
-            repository.reject(account.householdId(), settlementId, reason.trim())
-            done = "Pengajuan ditolak"
+            respond {
+                repository.reject(account.householdId(), settlementId, reason.trim())
+                done = "Pengajuan ditolak"
+            }
+        }
+    }
+
+    /** Pengajuan yang baru dibatalkan atau ditanggapi: dimuat ulang, jadi layar menjelaskannya. */
+    private suspend fun respond(request: suspend () -> Unit) {
+        try {
+            request()
+        } catch (e: ApiException) {
+            if (e.code == "SETTLEMENT_NOT_FOUND" || e.code == "SETTLEMENT_NOT_PENDING") load()
+            throw e
         }
     }
 }
@@ -120,15 +135,13 @@ fun ReviewScreen(settlementId: String, onBack: () -> Unit, onDone: () -> Unit) {
         bottom = {
             if (review != null) {
                 viewModel.error?.let { InfoBox(it, isError = true) }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SecondaryButton("Tolak", viewModel::reject, Modifier.weight(1f), enabled = !viewModel.busy)
-                    PrimaryButton(
-                        "Konfirmasi",
-                        { viewModel.confirming = true },
-                        Modifier.weight(1f),
-                        enabled = !viewModel.busy,
-                    )
+                val buttons = @Composable { modifier: Modifier ->
+                    SecondaryButton("Tolak", viewModel::reject, modifier, enabled = !viewModel.busy)
+                    PrimaryButton("Konfirmasi", { viewModel.confirming = true }, modifier, enabled = !viewModel.busy)
                 }
+                // Huruf besar: bertumpuk, supaya "Konfirmasi" tidak terpotong.
+                if (largeText) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { buttons(Modifier) }
+                else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { buttons(Modifier.weight(1f)) }
             }
         },
     ) {
