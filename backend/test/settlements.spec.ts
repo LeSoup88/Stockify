@@ -194,11 +194,6 @@ describe('pelunasan', () => {
     await ani.send('post', '/settlements', json).expect(201);
     const extra = await propose(houseId, ani, budi, 1).field('status', 'confirmed').expect(400);
     expect(extra.body.details).toHaveProperty('status');
-    // Bukti transfer baru diterima di tahap 7.
-    const file = await http(app).post(`/api/v1/households/${houseId}/settlements`).set(bearer(ani.token))
-      .field('id', randomUUID()).field('toUserId', budi.id).field('amount', '1')
-      .attach('proof', Buffer.from('x'), 'bukti.jpg');
-    expect(file.status).toBe(400);
   });
 
   it('yang dikeluarkan selama antre tetap bisa menanggapi, kecuali urusannya sudah selesai', async () => {

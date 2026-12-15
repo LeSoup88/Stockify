@@ -2,16 +2,18 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   Param,
   Post,
+  UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
-import { NoFilesInterceptor } from '@nestjs/platform-express';
 import { AllowFormer, HouseholdGuard, Membership } from '../common/household.guard.js';
 import type { HouseholdMember } from '../generated/prisma/client.js';
 import { CashSettlementDto, CreateSettlementDto, RejectSettlementDto } from './dto.js';
+import { ProofUpload } from '../storage/proof-file.js';
 import { SettlementsService } from './settlements.service.js';
 
 @Controller('households/:h/settlements')
@@ -20,11 +22,20 @@ import { SettlementsService } from './settlements.service.js';
 export class SettlementsController {
   constructor(private readonly settlements: SettlementsService) {}
 
-  /** Multipart sejak awal, supaya bukti transfer (tahap 7) cukup menambah satu bagian `proof`. */
+  /** Multipart; bagian `proof` (gambar) boleh tidak ada. */
   @Post()
-  @UseInterceptors(NoFilesInterceptor())
-  create(@Membership() member: HouseholdMember, @Body() body: CreateSettlementDto) {
-    return this.settlements.create(member, body);
+  @UseInterceptors(ProofUpload)
+  create(
+    @Membership() member: HouseholdMember,
+    @Body() body: CreateSettlementDto,
+    @UploadedFile() file?: { buffer: Buffer },
+  ) {
+    return this.settlements.create(member, body, file);
+  }
+
+  @Get(':id/proof')
+  proof(@Membership() member: HouseholdMember, @Param('id') id: string) {
+    return this.settlements.proof(member, id);
   }
 
   /** Penerima mencatat uang yang sudah diterima, mis. tunai. Langsung dikonfirmasi. */

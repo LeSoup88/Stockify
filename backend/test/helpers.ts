@@ -3,15 +3,44 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
+import { AppError } from '../src/common/app-error.js';
+import { StorageService } from '../src/storage/storage.service.js';
 import { setupApp } from '../src/app.setup.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
 import type { PrismaService } from '../src/prisma/prisma.service.js';
 
-export async function startApp() {
-  const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+/** Pengganti Storage di tes: tidak menyentuh Supabase dan tidak butuh internet. */
+export class FakeStorage {
+  files = new Map<string, { bytes: Buffer; contentType: string }>();
+  failUpload = false;
+  failRemove = false;
+  failSign = false;
+  uploads = 0;
+  upload = async (path: string, bytes: Buffer, contentType: string) => {
+    if (this.failUpload) throw new AppError(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan bermasalah.');
+    this.uploads += 1;
+    if (this.files.has(path)) throw new Error('menimpa file lain');
+    this.files.set(path, { bytes, contentType });
+  };
+  remove = async (paths: string[]) => {
+    if (this.failRemove) return;
+    for (const path of paths) this.files.delete(path);
+  };
+  signedUrl = async (path: string) => {
+    if (this.failSign) throw new AppError(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan bermasalah.');
+    if (!this.files.has(path)) throw new Error('file tidak ada');
+    return `https://storage.test/sign/${path}?token=abc`;
+  };
+}
+
+export async function startApp(storage = new FakeStorage()) {
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(StorageService)
+    .useValue(storage)
+    .compile();
   const app = setupApp(module.createNestApplication({ logger: false }));
   await app.init();
-  return app;
+  return Object.assign(app, { storage });
 }
 
 export const http = (app: INestApplication) => request(app.getHttpServer());

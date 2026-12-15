@@ -10,6 +10,7 @@ import { isUniqueViolation } from '../common/prisma-errors.js';
 import { hitRateLimit } from '../common/rate-limit.js';
 import type { HouseholdMember, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import { INVITE_ALPHABET } from './dto.js';
 
 export const MAX_MEMBERS = 20;
@@ -35,7 +36,10 @@ function assertSettled(matter: OpenMatter, whose: string) {
 
 @Injectable()
 export class HouseholdsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   private async assertNoHousehold(userId: string) {
     const active = await this.prisma.householdMember.findFirst({
@@ -160,14 +164,19 @@ export class HouseholdsService {
     return { inviteCode };
   }
 
-  /** Semua isinya ikut terhapus lewat CASCADE (ERD). */
+  /** Semua isinya ikut terhapus lewat CASCADE (ERD). Mengembalikan file bukti yang harus dihapus setelah transaksi. */
   private async destroy(tx: Prisma.TransactionClient, householdId: string) {
     assertSettled(await openHouseholdMatter(tx, householdId), 'di household ini');
+    const proofs = await tx.settlement.findMany({
+      where: { householdId, proofPath: { not: null } },
+      select: { proofPath: true },
+    });
     await tx.household.delete({ where: { id: householdId } });
+    return proofs.map(({ proofPath }) => proofPath!);
   }
 
-  remove(member: HouseholdMember) {
-    return this.asOwner(member, (tx) => this.destroy(tx, member.householdId));
+  async remove(member: HouseholdMember) {
+    await this.storage.remove(await this.asOwner(member, (tx) => this.destroy(tx, member.householdId)));
   }
 
   /** B9 dan B23: keanggotaan tetap tercatat, barang pribadi dihapus, klaim dilepas. */
@@ -181,8 +190,8 @@ export class HouseholdsService {
   }
 
   /** B8 dan B10. */
-  leave(member: HouseholdMember) {
-    return inHousehold(this.prisma, member, async (tx, current) => {
+  async leave(member: HouseholdMember) {
+    const proofs = await inHousehold(this.prisma, member, async (tx, current) => {
       const { householdId, userId, role } = current;
       const members = await tx.householdMember.count({ where: { householdId, leftAt: null } });
       if (members === 1) return this.destroy(tx, householdId);
@@ -191,7 +200,9 @@ export class HouseholdsService {
       }
       assertSettled(await openMatter(tx, householdId, userId), 'milikmu');
       await this.deactivate(tx, current);
+      return [];
     });
+    await this.storage.remove(proofs);
   }
 
   /** Anggota aktif selain owner. */

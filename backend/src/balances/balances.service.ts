@@ -49,12 +49,13 @@ export class BalancesService {
       receivable: sum(people.map(({ balance }) => Math.max(balance, 0))),
       debt: sum(people.map(({ balance }) => Math.max(-balance, 0))),
       people,
-      pending: pending.map(({ id, fromUserId, toUserId, amount, createdAt }) => ({
+      pending: pending.map(({ id, fromUserId, toUserId, amount, createdAt, proofPath }) => ({
         id,
         fromUserId,
         toUserId,
         amount,
         createdAt,
+        hasProof: proofPath !== null,
       })),
     };
   }
@@ -104,13 +105,14 @@ export class BalancesService {
           lines: purchaseView(purchase, userId).lines,
         };
       }),
-      ...settlements.map(({ id, fromUserId, amount, status, createdAt, rejectReason }) => ({
+      ...settlements.map(({ id, fromUserId, amount, status, createdAt, rejectReason, proofPath }) => ({
         type: 'settlement' as const,
         id,
         date: createdAt,
         amount: fromUserId === userId ? amount : -amount,
         status,
         rejectReason,
+        hasProof: proofPath !== null,
       })),
     ].sort((a, b) => b.date.getTime() - a.date.getTime());
     // Orang yang tidak pernah berurusan dengannya tidak terungkap ke mantan anggota.
