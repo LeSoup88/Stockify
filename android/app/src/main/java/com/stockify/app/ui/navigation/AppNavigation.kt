@@ -160,7 +160,6 @@ fun AppNavigation() {
                 }
                 composable(Tab.STOCK.route) {
                     StockScreen(
-                        onRemoved = { navController.restartAt(Routes.GATE) },
                         onProfile = { navController.navigate(Routes.PROFILE) },
                         onAdd = { navController.navigate(Routes.ADD_ITEM) },
                         onEdit = { id -> navController.navigate(Routes.editItem(id)) },
@@ -180,7 +179,6 @@ fun AppNavigation() {
                         onPurchaseSeen = { purchaseSaved = false },
                         onPurchase = { navController.navigate(Routes.newPurchase(it)) },
                         onOpenPurchase = { navController.navigate(Routes.purchase(it)) },
-                        onRemoved = { navController.restartAt(Routes.GATE) },
                     )
                 }
                 composable(
@@ -204,7 +202,6 @@ fun AppNavigation() {
                 }
                 composable(Tab.BALANCE.route) {
                     BalanceScreen(
-                        onRemoved = { navController.restartAt(Routes.GATE) },
                         onOpen = { navController.navigate(Routes.balance(it)) },
                         onPay = { navController.navigate(Routes.pay(it)) },
                         onReview = { navController.navigate(Routes.review(it)) },
@@ -248,7 +245,7 @@ fun AppNavigation() {
                 }
                 composable(Tab.HOUSEHOLD.route) {
                     HouseholdScreen(
-                        onRemoved = { navController.restartAt(Routes.GATE) },
+                        onLeft = { navController.restartAt(Routes.GATE) },
                         onProfile = { navController.navigate(Routes.PROFILE) },
                         onManage = { navController.navigate(Routes.MANAGE_HOUSEHOLD) },
                     )
@@ -256,7 +253,7 @@ fun AppNavigation() {
                 composable(Routes.MANAGE_HOUSEHOLD) {
                     ManageHouseholdScreen(
                         onBack = { navController.popBackStack() },
-                        onRemoved = { navController.restartAt(Routes.GATE) },
+                        onDeleted = { navController.restartAt(Routes.GATE) },
                     )
                 }
                 composable(Routes.PROFILE) {
@@ -312,6 +309,13 @@ fun AppNavigation() {
                 navController.navigate(Routes.newPurchase())
             },
         )
+    }
+
+    // Dikeluarkan atau household dihapus, dari layar mana pun. Penjelasannya ada di layar Mulai.
+    LaunchedEffect(Unit) {
+        container.accountRepository.closed.collect { id ->
+            if (container.accountRepository.closeHousehold(id)) navController.restartAt(Routes.GATE)
+        }
     }
 
     // Login, logout, dan sesi berakhir semuanya lewat sini.

@@ -25,12 +25,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,15 +44,56 @@ import com.stockify.app.model.User
 import com.stockify.app.ui.TabScreen
 import com.stockify.app.ui.appViewModel
 import com.stockify.app.ui.components.Avatar
+import com.stockify.app.ui.components.ConfirmDialog
+import com.stockify.app.ui.components.DangerButton
+import com.stockify.app.ui.components.InfoBox
+import com.stockify.app.ui.components.LocalShowMessage
 import com.stockify.app.ui.components.SummaryCard
 
-/** E1. Tombol keluar menyusul di tahap 5. */
+/** E1. */
 @Composable
-fun HouseholdScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onManage: () -> Unit) {
+fun HouseholdScreen(onLeft: () -> Unit, onProfile: () -> Unit, onManage: () -> Unit) {
     val viewModel = appViewModel { HouseholdViewModel(it.accountRepository, it.householdRepository) }
     val household = viewModel.household
-    TabScreen(viewModel, loaded = household != null, onRemoved = onRemoved) {
-        household?.let { Content(it, viewModel.me?.user, onProfile, onManage) }
+    val showMessage = LocalShowMessage.current
+    LaunchedEffect(viewModel.left) {
+        viewModel.left?.let {
+            showMessage(it)
+            onLeft()
+        }
+    }
+    TabScreen(viewModel, loaded = household != null) {
+        household?.let {
+            Content(it, viewModel.me?.user, onProfile, onManage)
+            Leave(viewModel, it)
+        }
+    }
+    if (viewModel.confirming && household != null) {
+        val onDismiss = { viewModel.confirming = false }
+        if (household.members.size == 1) DeleteHouseholdDialog(household.name, "Keluar dan hapus", viewModel::leave, onDismiss)
+        else ConfirmDialog(
+            title = "Keluar dari ${household.name}?",
+            text = "Barang pribadimu di household ini akan dihapus.",
+            confirmText = "Keluar",
+            onConfirm = viewModel::leave,
+            onDismiss = onDismiss,
+        )
+    }
+}
+
+@Composable
+private fun Leave(viewModel: HouseholdViewModel, household: Household) {
+    val mustTransfer = household.members.size > 1 && household.roleOf(viewModel.me?.user?.id) == OWNER
+    viewModel.error?.let { InfoBox(it, isError = true) }
+    DangerButton("Keluar dari household", viewModel::askLeave, enabled = !viewModel.busy && !mustTransfer)
+    if (mustTransfer) {
+        Text(
+            "Sebagai owner, serahkan peran owner dulu lewat Kelola.",
+            Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -58,7 +101,7 @@ fun HouseholdScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onManage: () -
 private fun Content(household: Household, me: User?, onProfile: () -> Unit, onManage: () -> Unit) {
     val myId = me?.id
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val myRole = household.members.firstOrNull { it.userId == myId }?.role
+    val myRole = household.roleOf(myId)
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(

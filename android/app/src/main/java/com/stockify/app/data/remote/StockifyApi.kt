@@ -11,6 +11,7 @@ import com.stockify.app.data.remote.dto.QuantityRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
 import com.stockify.app.data.remote.dto.RejectRequest
 import com.stockify.app.data.remote.dto.StatusRequest
+import com.stockify.app.data.remote.dto.TransferOwnerRequest
 import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.AuthResult
 import com.stockify.app.model.BalanceDetail
@@ -64,6 +65,18 @@ interface StockifyApi {
 
     @POST("households/{id}/invite-code")
     suspend fun resetInviteCode(@Path("id") id: String): InviteCodeResult
+
+    @DELETE("households/{id}")
+    suspend fun deleteHousehold(@Path("id") id: String)
+
+    @POST("households/{id}/leave")
+    suspend fun leaveHousehold(@Path("id") id: String)
+
+    @POST("households/{id}/transfer-owner")
+    suspend fun transferOwner(@Path("id") id: String, @Body body: TransferOwnerRequest)
+
+    @DELETE("households/{id}/members/{userId}")
+    suspend fun removeMember(@Path("id") id: String, @Path("userId") userId: String)
 
     @GET("catalog")
     suspend fun catalog(): Catalog

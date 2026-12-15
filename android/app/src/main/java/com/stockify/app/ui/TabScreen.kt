@@ -30,10 +30,6 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
     var refreshing by mutableStateOf(false)
         private set
 
-    /** Sudah bukan anggota (dikeluarkan atau household dihapus). */
-    var removed by mutableStateOf(false)
-        private set
-
     /** Hasil aksi untuk snackbar. */
     var message by mutableStateOf<String?>(null)
 
@@ -50,7 +46,8 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
                 me = account.refreshMe()
                 fetch(account.householdId())
             } catch (e: ApiException) {
-                if (e.code == HOUSEHOLD_NOT_FOUND) removed = true else loadError = e.message
+                // Sudah bukan anggota: AppNavigation menutup layar ini.
+                if (e.code != HOUSEHOLD_NOT_FOUND) loadError = e.message
             } finally {
                 refreshing = false
             }
@@ -82,7 +79,6 @@ abstract class TabViewModel(protected val account: AccountRepository) : FormView
 fun TabScreen(
     viewModel: TabViewModel,
     loaded: Boolean,
-    onRemoved: () -> Unit,
     header: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -90,7 +86,6 @@ fun TabScreen(
         viewModel.load()
         onPauseOrDispose {}
     }
-    LaunchedEffect(viewModel.removed) { if (viewModel.removed) onRemoved() }
     val showMessage = LocalShowMessage.current
     LaunchedEffect(viewModel.message) {
         viewModel.message?.let {

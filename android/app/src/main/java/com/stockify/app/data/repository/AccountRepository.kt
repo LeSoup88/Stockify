@@ -10,14 +10,28 @@ import com.stockify.app.data.remote.dto.LoginRequest
 import com.stockify.app.data.remote.dto.RegisterRequest
 import com.stockify.app.data.remote.dto.UpdateMeRequest
 import com.stockify.app.model.Me
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 
-class AccountRepository(private val api: StockifyApi, private val sessionStore: SessionStore) {
+class AccountRepository(
+    private val api: StockifyApi,
+    private val sessionStore: SessionStore,
+    private val closedHouseholds: Channel<String>,
+) {
     private val _me = MutableStateFlow<Me?>(null)
 
     /** Hasil GET /me terakhir, dipakai bersama oleh beberapa layar. */
     val me = _me.asStateFlow()
+
+    private val _removedFrom = MutableStateFlow<String?>(null)
+
+    /** Nama household yang baru saja mengeluarkanku atau dihapus. Layar Mulai menjelaskannya. */
+    val removedFrom = _removedFrom.asStateFlow()
+
+    /** ID household yang aksesnya tertutup. Diteruskan ke [closeHousehold] oleh AppNavigation. */
+    val closed = closedHouseholds.receiveAsFlow()
 
     val session = sessionStore.session
 
@@ -31,11 +45,36 @@ class AccountRepository(private val api: StockifyApi, private val sessionStore: 
         sessionStore.save(result.token)
     }
 
-    suspend fun refreshMe(): Me = apiCall { api.me() }.also { _me.value = it }
+    suspend fun refreshMe(): Me {
+        val fresh = apiCall { api.me() }
+        val before = _me.value?.takeIf { it.user.id == fresh.user.id }?.activeHousehold
+        if (fresh.activeHousehold != null) _removedFrom.value = null
+        else if (before != null) _removedFrom.value = before.name
+        _me.value = fresh
+        return fresh
+    }
+
+    /** true = household aktifku yang tertutup, jadi aplikasi kembali ke awal. */
+    fun closeHousehold(id: String): Boolean {
+        val me = _me.value ?: return true
+        val active = me.activeHousehold ?: return true
+        if (active.id != id) return false
+        _removedFrom.value = active.name
+        leftHousehold()
+        return true
+    }
+
+    /** Setelah keluar atau menghapus household sendiri, jadi tidak dianggap dikeluarkan. */
+    fun leftHousehold() {
+        _me.value = _me.value?.copy(activeHousehold = null)
+    }
 
     /** ID household aktif. Belum punya household = error yang sama dengan dari server. */
-    suspend fun householdId(): String = (me.value ?: refreshMe()).activeHousehold?.id
-        ?: throw ApiException(HOUSEHOLD_NOT_FOUND, "Kamu belum punya household.")
+    suspend fun householdId(): String {
+        (me.value ?: refreshMe()).activeHousehold?.let { return it.id }
+        closedHouseholds.trySend("")
+        throw ApiException(HOUSEHOLD_NOT_FOUND, "Kamu sudah tidak punya household.")
+    }
 
     suspend fun rename(name: String) = update(UpdateMeRequest(name = name))
 
@@ -57,5 +96,6 @@ class AccountRepository(private val api: StockifyApi, private val sessionStore: 
     suspend fun logout() {
         sessionStore.logout()
         _me.value = null
+        _removedFrom.value = null
     }
 }

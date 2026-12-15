@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stockify.app.R
 import com.stockify.app.StockifyApp
 import com.stockify.app.ui.components.Illustration
+import com.stockify.app.ui.components.InfoBox
 import com.stockify.app.ui.components.ScreenColumn
 
 /** A3. */
@@ -35,6 +36,7 @@ import com.stockify.app.ui.components.ScreenColumn
 fun StartScreen(onCreate: () -> Unit, onJoin: () -> Unit, onProfile: () -> Unit) {
     val container = (LocalContext.current.applicationContext as StockifyApp).container
     val me by container.accountRepository.me.collectAsStateWithLifecycle()
+    val removedFrom by container.accountRepository.removedFrom.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     ScreenColumn(
         bottom = {
@@ -51,6 +53,9 @@ fun StartScreen(onCreate: () -> Unit, onJoin: () -> Unit, onProfile: () -> Unit)
         Column {
             me?.let { Text("Halo, ${it.user.name}!", color = colors.onSurfaceVariant) }
             Text("Mulai dengan household", style = MaterialTheme.typography.headlineMedium)
+        }
+        removedFrom?.let {
+            InfoBox("Kamu sudah tidak menjadi anggota $it. Kamu dikeluarkan oleh owner, atau household-nya dihapus.")
         }
         Illustration(R.drawable.ic_house, R.drawable.ic_house_plus)
         Text(

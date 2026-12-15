@@ -11,15 +11,17 @@ import com.stockify.app.data.repository.HouseholdRepository
 import com.stockify.app.data.repository.ItemRepository
 import com.stockify.app.data.repository.PurchaseRepository
 import com.stockify.app.data.repository.ShoppingListRepository
+import kotlinx.coroutines.channels.Channel
 
 private val Context.dataStore by preferencesDataStore("session")
 
 /** Membuat API dan repository, pengganti Hilt. */
 class AppContainer(context: Context) {
     private val sessionStore = SessionStore(context.dataStore)
-    private val api = createStockifyApi(BuildConfig.API_URL, authInterceptor(sessionStore))
+    private val closedHouseholds = Channel<String>(Channel.CONFLATED)
+    private val api = createStockifyApi(BuildConfig.API_URL, authInterceptor(sessionStore, closedHouseholds))
 
-    val accountRepository = AccountRepository(api, sessionStore)
+    val accountRepository = AccountRepository(api, sessionStore, closedHouseholds)
     val householdRepository = HouseholdRepository(api)
     val itemRepository = ItemRepository(api)
     val shoppingListRepository = ShoppingListRepository(api)

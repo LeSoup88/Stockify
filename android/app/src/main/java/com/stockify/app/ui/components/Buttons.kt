@@ -66,21 +66,23 @@ fun DangerButton(
     borderColor = MaterialTheme.colorScheme.error,
 )
 
-/** Tombol di dalam kartu. Area sentuh 48 dp ditambahkan otomatis oleh Material. */
+/** Tombol di dalam kartu. Area sentuh 48 dp ditambahkan otomatis oleh Material. [danger]: lihat [DangerButton]. */
 @Composable
 fun SmallButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    danger: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 40.dp),
         enabled = enabled,
         shape = CircleShape,
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-        border = outline(enabled, MaterialTheme.colorScheme.primary),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) colors.onErrorContainer else colors.primary),
+        border = outline(enabled, if (danger) colors.error else colors.primary),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) { Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)) }
 }

@@ -65,7 +65,6 @@ fun balanceColor(balance: Long): Color = when {
 /** D1. */
 @Composable
 fun BalanceScreen(
-    onRemoved: () -> Unit,
     onOpen: (userId: String) -> Unit,
     onPay: (userId: String) -> Unit,
     onReview: (settlementId: String) -> Unit,
@@ -76,7 +75,6 @@ fun BalanceScreen(
     TabScreen(
         viewModel,
         loaded = balances != null,
-        onRemoved = onRemoved,
         header = { TabTitle("Saldo", viewModel.me?.activeHousehold?.name.orEmpty()) },
     ) {
         if (balances == null) return@TabScreen

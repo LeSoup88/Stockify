@@ -48,7 +48,7 @@ import java.util.Calendar
 
 /** B1. */
 @Composable
-fun StockScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onAdd: () -> Unit, onEdit: (itemId: String) -> Unit) {
+fun StockScreen(onProfile: () -> Unit, onAdd: () -> Unit, onEdit: (itemId: String) -> Unit) {
     val viewModel = appViewModel {
         StockViewModel(it.accountRepository, it.itemRepository, it.shoppingListRepository)
     }
@@ -56,7 +56,6 @@ fun StockScreen(onRemoved: () -> Unit, onProfile: () -> Unit, onAdd: () -> Unit,
     TabScreen(
         viewModel,
         loaded = items != null,
-        onRemoved = onRemoved,
         header = {
             viewModel.me?.let { Greeting(it.user, onProfile) }
             TabTitle("Stok Rumah", viewModel.me?.activeHousehold?.name.orEmpty())

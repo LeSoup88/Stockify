@@ -67,7 +67,6 @@ fun ShoppingScreen(
     onPurchaseSeen: () -> Unit,
     onPurchase: (entryIds: List<String>) -> Unit,
     onOpenPurchase: (purchaseId: String) -> Unit,
-    onRemoved: () -> Unit,
 ) {
     val viewModel = appViewModel {
         ShoppingViewModel(it.accountRepository, it.shoppingListRepository, it.itemRepository)
@@ -86,7 +85,7 @@ fun ShoppingScreen(
     }
     if (history) {
         val historyViewModel = appViewModel { HistoryViewModel(it.accountRepository, it.purchaseRepository) }
-        HistoryList(historyViewModel, header, onOpenPurchase, { onPurchase(emptyList()) }, onRemoved)
+        HistoryList(historyViewModel, header, onOpenPurchase, { onPurchase(emptyList()) })
         return
     }
     val focus = remember { FocusRequester() }
@@ -105,7 +104,7 @@ fun ShoppingScreen(
     }
     val selected = viewModel.selected
     Box {
-        ShoppingList(viewModel, focus, header, onRemoved)
+        ShoppingList(viewModel, focus, header)
         if (selected.isNotEmpty()) {
             SelectionBar(selected.size, { onPurchase(selected) }, Modifier.align(Alignment.BottomCenter))
         }
@@ -132,13 +131,11 @@ private fun ShoppingList(
     viewModel: ShoppingViewModel,
     focus: FocusRequester,
     header: @Composable () -> Unit,
-    onRemoved: () -> Unit,
 ) {
     val entries = viewModel.entries
     TabScreen(
         viewModel,
         loaded = entries != null,
-        onRemoved = onRemoved,
         header = {
             header()
             AddItemField(

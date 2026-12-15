@@ -37,11 +37,10 @@ fun HistoryList(
     header: @Composable () -> Unit,
     onOpen: (purchaseId: String) -> Unit,
     onPurchase: () -> Unit,
-    onRemoved: () -> Unit,
 ) {
     val history = viewModel.history
     val myId = viewModel.me?.user?.id
-    TabScreen(viewModel, loaded = history != null, onRemoved = onRemoved, header = { header() }) {
+    TabScreen(viewModel, loaded = history != null, header = { header() }) {
         if (history == null) return@TabScreen
         Summary(history.monthSummary)
         if (history.purchases.isEmpty()) {
