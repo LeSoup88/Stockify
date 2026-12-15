@@ -1,7 +1,9 @@
+import { ApiTags } from '@nestjs/swagger';
 import { Controller, Get } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AVATARS, ICONS, SUGGESTIONS, UNITS } from './catalog.js';
 
+@ApiTags('Katalog')
 @Controller('catalog')
 export class CatalogController {
   constructor(private readonly prisma: PrismaService) {}

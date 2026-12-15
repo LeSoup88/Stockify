@@ -1,3 +1,4 @@
+import { ApiTags } from '@nestjs/swagger';
 import {
   Body,
   Controller,
@@ -15,27 +16,32 @@ import type { HouseholdMember, User } from '../generated/prisma/client.js';
 import { HouseholdNameDto, JoinDto, TransferOwnerDto } from './dto.js';
 import { HouseholdsService } from './households.service.js';
 
+@ApiTags('Household')
 @Controller('households')
 export class HouseholdsController {
   constructor(private readonly households: HouseholdsService) {}
 
+  /** Buat household; pembuatnya menjadi owner. Barang awal dibuat dari template. */
   @Post()
   create(@CurrentUser() user: User, @Body() body: HouseholdNameDto) {
     return this.households.create(user.id, body.name);
   }
 
+  /** Bergabung dengan kode undangan 6 karakter. */
   @Post('join')
   @HttpCode(200)
   join(@CurrentUser() user: User, @Body() body: JoinDto) {
     return this.households.join(user.id, body.inviteCode);
   }
 
+  /** Nama, kode undangan, dan anggota aktif. */
   @Get(':h')
   @UseGuards(HouseholdGuard)
   get(@Membership() member: HouseholdMember) {
     return this.households.get(member.householdId);
   }
 
+  /** Ganti nama household (owner). */
   @Patch(':h')
   @UseGuards(HouseholdGuard)
   @OwnerOnly()
@@ -43,6 +49,7 @@ export class HouseholdsController {
     return this.households.rename(member, body.name);
   }
 
+  /** Buat kode undangan baru (owner). */
   @Post(':h/invite-code')
   @HttpCode(200)
   @UseGuards(HouseholdGuard)
@@ -51,6 +58,7 @@ export class HouseholdsController {
     return this.households.resetInviteCode(member);
   }
 
+  /** Hapus household beserta isinya (owner; semua saldo harus nol). */
   @Delete(':h')
   @HttpCode(204)
   @UseGuards(HouseholdGuard)
@@ -59,6 +67,7 @@ export class HouseholdsController {
     await this.households.remove(member);
   }
 
+  /** Keluar dari household. Anggota terakhir yang keluar menghapus household. */
   @Post(':h/leave')
   @HttpCode(204)
   @UseGuards(HouseholdGuard)
@@ -66,6 +75,7 @@ export class HouseholdsController {
     await this.households.leave(member);
   }
 
+  /** Serahkan peran owner ke anggota lain (owner). */
   @Post(':h/transfer-owner')
   @HttpCode(204)
   @UseGuards(HouseholdGuard)
@@ -74,6 +84,7 @@ export class HouseholdsController {
     await this.households.transferOwner(member, userId);
   }
 
+  /** Keluarkan anggota (owner). Barang pribadinya dihapus dan kode undangan diganti. */
   @Delete(':h/members/:userId')
   @HttpCode(204)
   @UseGuards(HouseholdGuard)

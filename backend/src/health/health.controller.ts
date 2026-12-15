@@ -1,7 +1,9 @@
+import { ApiTags } from '@nestjs/swagger';
 import { Controller, Get } from '@nestjs/common';
 import { Public } from '../common/auth.guard.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+@ApiTags('Kesehatan')
 @Public()
 @Controller('health')
 export class HealthController {
