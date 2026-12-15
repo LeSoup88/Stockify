@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.stockify.app.data.remote.ApiException
 import com.stockify.app.data.repository.AccountRepository
 import com.stockify.app.data.repository.ItemRepository
+import com.stockify.app.data.repository.OpenFoodFactsRepository
 import com.stockify.app.model.Catalog
 import com.stockify.app.model.Item
 import com.stockify.app.model.ItemForm
@@ -20,6 +21,7 @@ import kotlinx.coroutines.launch
 class ItemFormViewModel(
     private val account: AccountRepository,
     private val repository: ItemRepository,
+    food: OpenFoodFactsRepository,
     private val itemId: String?,
 ) : FormViewModel() {
     var catalog by mutableStateOf<Catalog?>(null)
@@ -44,6 +46,22 @@ class ItemFormViewModel(
     var quantity by mutableStateOf("")
     var unit by mutableStateOf("buah")
     var lowThreshold by mutableStateOf("1")
+
+    /** Pesan scan untuk snackbar; layar memanggil [noticeShown] setelah menampilkannya. */
+    var notice by mutableStateOf<String?>(null)
+        private set
+
+    private val barcodeFill = BarcodeNameFill(
+        viewModelScope,
+        food,
+        onFound = {
+            name = it
+            typing = false
+            clearFieldError("name")
+        },
+        onMissing = { notice = "Produk tidak ditemukan, ketik namanya" },
+    )
+    val searching get() = barcodeFill.searching
 
     /** Saran hanya muncul setelah nama diketik, dan hilang setelah dipilih. */
     private var typing by mutableStateOf(false)
@@ -93,12 +111,26 @@ class ItemFormViewModel(
         found.lowThreshold?.let { lowThreshold = it.toString() }
     }
 
+    fun scanned(barcode: String?) {
+        if (barcode != null) barcodeFill.scan(barcode)
+    }
+
+    fun scannerUnavailable() {
+        notice = "Scan barcode belum bisa dipakai di HP ini. Ketik nama barangnya."
+    }
+
+    fun noticeShown() {
+        notice = null
+    }
+
     fun typeName(value: String) {
+        barcodeFill.cancel()
         name = value
         typing = true
     }
 
     fun pick(suggestion: Suggestion) {
+        barcodeFill.cancel()
         name = suggestion.name
         categoryId = suggestion.categoryId
         iconKey = suggestion.iconKey

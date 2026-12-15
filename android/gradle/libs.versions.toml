@@ -9,6 +9,7 @@ junit = "4.13.2"
 lifecycle = "2.11.1"
 navigation = "2.9.8"
 okhttp = "5.5.1"
+playServicesCodeScanner = "16.1.0"
 retrofit = "3.0.0"
 serialization = "1.13.0"
 
@@ -24,6 +25,7 @@ navigation-compose = { module = "androidx.navigation:navigation-compose", versio
 junit = { module = "junit:junit", version.ref = "junit" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "playServicesCodeScanner" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 retrofit-serialization = { module = "com.squareup.retrofit2:converter-kotlinx-serialization", version.ref = "retrofit" }

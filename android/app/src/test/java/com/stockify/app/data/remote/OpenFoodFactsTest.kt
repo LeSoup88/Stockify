@@ -59,7 +59,7 @@ class OpenFoodFactsTest {
         val request = s.requests.single()
         assertTrue(request.first().startsWith("GET /api/v2/product/8999?"))
         assertTrue(request.first().contains("product_type=all"))
-        assertTrue(request.any { it.equals("User-Agent: Stockify/1.0 (stawdummy888@gmail.com)", ignoreCase = true) })
+        assertTrue(request.any { it.equals("User-Agent: $OFF_USER_AGENT", ignoreCase = true) })
         // Tidak ada header yang membawa token; klien ini memang tidak mengenal sesi.
         assertTrue(request.none { it.startsWith("Authorization", ignoreCase = true) })
     }

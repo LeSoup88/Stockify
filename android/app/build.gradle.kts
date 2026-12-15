@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.okhttp)
+    implementation(libs.play.services.code.scanner)
     implementation(libs.retrofit)
     implementation(libs.retrofit.serialization)
     implementation(libs.serialization.json)

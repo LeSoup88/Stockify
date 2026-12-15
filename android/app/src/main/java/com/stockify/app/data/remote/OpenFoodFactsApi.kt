@@ -11,7 +11,7 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 
 /** Email kontak proyek yang diminta Open Food Facts. Satu-satunya tempat email ini ditulis. */
-private const val OFF_USER_AGENT = "Stockify/1.0 (stawdummy888@gmail.com)"
+internal const val OFF_USER_AGENT = "Stockify/1.0 (stawdummy888@gmail.com)"
 
 const val OFF_BASE_URL = "https://world.openfoodfacts.org/"
 

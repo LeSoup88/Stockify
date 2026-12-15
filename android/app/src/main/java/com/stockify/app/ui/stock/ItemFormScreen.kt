@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +38,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.google.mlkit.common.MlKitException
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.stockify.app.R
 import com.stockify.app.model.Catalog
 import com.stockify.app.model.Suggestion
 import com.stockify.app.model.kindLabel
@@ -56,15 +63,21 @@ import com.stockify.app.ui.components.StockifyCard
 import com.stockify.app.ui.components.StockifyTextField
 import com.stockify.app.ui.components.itemIcon
 
-/** B3. Scan barcode menyusul di tahap 6. */
+/** B3. */
 @Composable
 fun ItemFormScreen(itemId: String?, onBack: () -> Unit) {
-    val viewModel = appViewModel { ItemFormViewModel(it.accountRepository, it.itemRepository, itemId) }
+    val viewModel = appViewModel { ItemFormViewModel(it.accountRepository, it.itemRepository, it.openFoodFactsRepository, itemId) }
     val showMessage = LocalShowMessage.current
     LaunchedEffect(viewModel.done) {
         viewModel.done?.let {
             showMessage(it)
             onBack()
+        }
+    }
+    LaunchedEffect(viewModel.notice) {
+        viewModel.notice?.let {
+            showMessage(it)
+            viewModel.noticeShown()
         }
     }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -114,6 +127,8 @@ private fun ColumnScope.Form(viewModel: ItemFormViewModel, catalog: Catalog) {
         viewModel.name,
         viewModel::typeName,
         placeholder = "Mis. Beras",
+        hint = if (viewModel.searching) "Mencari nama produk…" else "Data produk: Open Food Facts",
+        trailingIcon = { ScanButton(viewModel) },
         error = viewModel.fieldErrors["name"],
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,
@@ -144,6 +159,26 @@ private fun ColumnScope.Form(viewModel: ItemFormViewModel, catalog: Catalog) {
         )
     }
     Tracking(viewModel, catalog.units)
+}
+
+/** Google Code Scanner membuka layar kamera milik Google Play services, jadi tanpa izin kamera. */
+@Composable
+private fun ScanButton(viewModel: ItemFormViewModel) {
+    val context = LocalContext.current
+    IconButton(onClick = {
+        val options = GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E)
+            .build()
+        GmsBarcodeScanning.getClient(context, options).startScan()
+            .addOnSuccessListener { viewModel.scanned(it.rawValue) }
+            .addOnFailureListener {
+                // Dibatalkan pengguna: form tidak berubah dan tidak ada pesan.
+                val cancelled = (it as? MlKitException)?.errorCode == MlKitException.CODE_SCANNER_CANCELLED
+                if (!cancelled) viewModel.scannerUnavailable()
+            }
+    }) {
+        Icon(painterResource(R.drawable.ic_scan_barcode), contentDescription = "Scan barcode")
+    }
 }
 
 /** Label tebal di atas pilihan, dengan keterangan atau error di bawahnya. */
