@@ -239,6 +239,34 @@ Memakai server di laptop (emulator membaca laptop lewat `10.0.2.2`; emulator And
 .\gradlew.bat installDebug "-Pstockify.apiUrl=http://10.0.2.2:3000/api/v1/"
 ```
 
+## APK yang dikumpulkan
+
+APK yang dikumpulkan adalah **APK debug**, memakai server Vercel:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug   # hasil: app\build\outputs\apk\debug\app-debug.apk
+```
+
+Memasang di HP Android 8.0 ke atas:
+
+1. Salin `app-debug.apk` ke HP, lalu buka file itu.
+2. Izinkan pemasangan dari luar Play Store untuk aplikasi yang dipakai membuka file (Android akan menawarkannya). Play Protect mungkin memberi peringatan karena aplikasi tidak berasal dari Play Store; pilih untuk tetap memasang.
+3. Buka Stockify. HP harus terhubung ke internet. Permintaan pertama bisa lambat beberapa detik.
+
+Tanda tangan debug berbeda di tiap laptop. Jika aplikasi yang sama sudah terpasang dari build laptop lain (atau dari APK rilis), hapus dulu sebelum memasang.
+
+### APK rilis bertanda tangan (opsional)
+
+Belum dibuat; bagian ini hanya untuk jika kelak dibutuhkan. Kunci penandatanganan dibuat dan disimpan sendiri di luar repository (`*.jks` dan `android/keystore.properties` diabaikan git). Salin `android/keystore.properties.example` menjadi `android/keystore.properties` lalu isi. Tanpa file itu, build debug dan tes tetap jalan, tetapi build rilis menghasilkan APK tanpa tanda tangan.
+
+```powershell
+cd android
+.\gradlew.bat assembleRelease lintRelease   # hasil: app\build\outputs\apk\release\app-release.apk
+```
+
+Pembaruan aplikasi harus ditandatangani dengan kunci yang sama, jadi simpan kuncinya dan passwordnya baik-baik. APK rilis dan APK debug berbeda tanda tangan: hapus yang lama sebelum memasang yang lain.
+
 ## Menjalankan tes
 
 ```powershell
