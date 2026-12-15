@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { isUUID } from 'class-validator';
-import type { HouseholdMember } from '../generated/prisma/client.js';
+import type { HouseholdMember, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AppError } from './app-error.js';
 import type { AuthRequest } from './auth.guard.js';
@@ -26,6 +26,17 @@ export const Membership = createParamDecorator(
 export const householdNotFound = () =>
   new AppError(404, 'HOUSEHOLD_NOT_FOUND', 'Household tidak ditemukan.');
 
+export const assertOwner = ({ role }: HouseholdMember) => {
+  if (role !== 'owner') throw new AppError(403, 'FORBIDDEN', 'Hanya owner yang bisa melakukan ini.');
+};
+
+/** Keanggotaan aktif pengguna, atau `HOUSEHOLD_NOT_FOUND`. */
+export async function findMember(db: Prisma.TransactionClient, householdId: string, userId: string) {
+  const member = await db.householdMember.findFirst({ where: { householdId, userId, leftAt: null } });
+  if (!member) throw householdNotFound();
+  return member;
+}
+
 /** Untuk semua endpoint `households/:h`: hanya anggota aktif. */
 @Injectable()
 export class HouseholdGuard implements CanActivate {
@@ -40,15 +51,8 @@ export class HouseholdGuard implements CanActivate {
     if (typeof householdId !== 'string' || !isUUID(householdId)) {
       throw householdNotFound();
     }
-    const membership = await this.prisma.householdMember.findFirst({
-      where: { householdId, userId: request.user.id, leftAt: null },
-    });
-    if (!membership) throw householdNotFound();
-
-    const ownerOnly = this.reflector.get<boolean>(OWNER_ONLY, context.getHandler());
-    if (ownerOnly && membership.role !== 'owner') {
-      throw new AppError(403, 'FORBIDDEN', 'Hanya owner yang bisa melakukan ini.');
-    }
+    const membership = await findMember(this.prisma, householdId, request.user.id);
+    if (this.reflector.get<boolean>(OWNER_ONLY, context.getHandler())) assertOwner(membership);
     request.membership = membership;
     return true;
   }

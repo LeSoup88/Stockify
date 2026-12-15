@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { bearer, http, kosMelati, type Person, startApp, struk } from './helpers.js';
+import { bearer, http, kosMelati, type Person, queued, startApp, struk } from './helpers.js';
 
 describe('pelunasan', () => {
   let app: INestApplication;
@@ -202,20 +202,10 @@ describe('pelunasan', () => {
   it('penerima yang keluar selama antre diperiksa ulang di dalam transaksi', async () => {
     const { houseId, ani, budi } = await house();
     const s = await proposed(houseId, ani, budi, 3000);
-    // Antrean ditahan sampai guard request lewat, lalu Budi dikeluarkan.
-    const { sent } = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM households WHERE id = ${houseId}::uuid FOR UPDATE`;
-      const sent = confirm(budi, s.id).then((r) => r);
-      for (let waiting = 0; waiting < 1; ) {
-        const [{ n }] = await db.$queryRaw<{ n: bigint }[]>`
-          SELECT count(*) AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()
-            AND query LIKE '%FROM households%'`;
-        waiting = Number(n);
-      }
-      await tx.householdMember.updateMany({ where: { userId: budi.id }, data: { leftAt: new Date() } });
-      return { sent }; // Dibungkus, supaya transaksi tidak ikut menunggu request-nya.
-    }, { timeout: 10_000 });
-    expect((await sent).body.code).toBe('HOUSEHOLD_NOT_FOUND');
+    const [res] = await queued(db, houseId, [() => confirm(budi, s.id)], (tx) =>
+      tx.householdMember.updateMany({ where: { userId: budi.id }, data: { leftAt: new Date() } }),
+    );
+    expect(res.body.code).toBe('HOUSEHOLD_NOT_FOUND');
     expect((await db.settlement.findUniqueOrThrow({ where: { id: s.id } })).status).toBe('pending');
   }, 20_000);
 

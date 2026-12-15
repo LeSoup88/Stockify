@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { PrismaService } from '../src/prisma/prisma.service.js';
-import { bearer, http, kosMelati, type Person, startApp, struk, TELUR } from './helpers.js';
+import { bearer, http, kosMelati, type Person, queued, startApp, struk, TELUR } from './helpers.js';
 
 type Line = { name: string | null; price: number; isMasked: boolean };
 type Purchase = { id: string; total: number; lines: Line[]; shares: { userId: string; amount: number }[] };
@@ -359,19 +359,9 @@ describe('pembelian', () => {
   it('pencatat dan peserta yang keluar selama antre diperiksa ulang di dalam transaksi', async () => {
     const { houseId, people: [ani, budi] } = await kosMelati(app, 'Ani', 'Budi');
     const body = (who: Person) => struk(who, [ani, budi], [{ name: 'x', price: 1000 }]);
-    // Antrean ditahan sampai guard kedua request lewat, lalu Budi dikeluarkan.
-    const requests = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT 1 FROM households WHERE id = ${houseId}::uuid FOR UPDATE`;
-      const sent = [buy(budi, body(budi)), buy(ani, body(ani))].map((r) => r.then((res) => res));
-      for (let waiting = 0; waiting < 2; ) {
-        const [{ n }] = await db.$queryRaw<{ n: bigint }[]>`
-          SELECT count(*) AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()
-            AND query LIKE '%FROM households%'`;
-        waiting = Number(n);
-      }
-      await tx.householdMember.updateMany({ where: { userId: budi.id }, data: { leftAt: new Date() } });
-      return sent;
-    }, { timeout: 10_000 }).then((sent) => Promise.all(sent));
+    const requests = await queued(db, houseId, [() => buy(budi, body(budi)), () => buy(ani, body(ani))], (tx) =>
+      tx.householdMember.updateMany({ where: { userId: budi.id }, data: { leftAt: new Date() } }),
+    );
     expect(requests.map((r) => r.body.code)).toEqual(['HOUSEHOLD_NOT_FOUND', 'MEMBER_NOT_FOUND']);
     expect(await db.purchase.count({ where: { householdId: houseId } })).toBe(0);
   });

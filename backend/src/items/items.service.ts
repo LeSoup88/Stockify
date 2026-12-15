@@ -93,11 +93,11 @@ export class ItemsService {
   /** Menjalankan `work` dalam antrean household, lalu mengembalikan keadaan barang sesudahnya. */
   private async save(
     member: HouseholdMember,
-    work: (tx: Prisma.TransactionClient) => Promise<Item>,
+    work: (tx: Prisma.TransactionClient, member: HouseholdMember) => Promise<Item>,
   ) {
     try {
-      return await inHousehold(this.prisma, member.householdId, async (tx) => {
-        const { id } = await work(tx);
+      return await inHousehold(this.prisma, member, async (tx, member) => {
+        const { id } = await work(tx, member);
         return toView(
           await tx.item.findUniqueOrThrow({ where: { id }, include: details }),
           member,
@@ -149,7 +149,7 @@ export class ItemsService {
 
   update(member: HouseholdMember, id: string, dto: UpdateItemDto) {
     const { isPersonal, status, name, categoryId, iconKey } = dto;
-    return this.save(member, async (tx) => {
+    return this.save(member, async (tx, member) => {
       const item = await this.findEditable(tx, member, id);
       const toPersonal = isPersonal === true && item.ownerUserId === null;
       if (toPersonal && item.createdBy !== member.userId) {
@@ -180,7 +180,7 @@ export class ItemsService {
   }
 
   setStatus(member: HouseholdMember, id: string, status: ItemStatus) {
-    return this.save(member, async (tx) => {
+    return this.save(member, async (tx, member) => {
       const item = await this.find(tx, member, id);
       if (item.quantity !== null) throw itemIsTracked();
       return updateItem(tx, member.userId, item, { status });
@@ -188,7 +188,7 @@ export class ItemsService {
   }
 
   setQuantity(member: HouseholdMember, id: string, quantity: number) {
-    return this.save(member, async (tx) => {
+    return this.save(member, async (tx, member) => {
       const item = await this.find(tx, member, id);
       if (item.quantity === null) throw itemNotTracked();
       return updateItem(tx, member.userId, item, { quantity });
@@ -197,7 +197,7 @@ export class ItemsService {
 
   /** "-1 Pakai". */
   use(member: HouseholdMember, id: string) {
-    return this.save(member, async (tx) => {
+    return this.save(member, async (tx, member) => {
       const item = await this.find(tx, member, id);
       if (item.quantity === null) throw itemNotTracked();
       if (item.quantity === 0) {
@@ -208,7 +208,7 @@ export class ItemsService {
   }
 
   remove(member: HouseholdMember, id: string) {
-    return inHousehold(this.prisma, member.householdId, async (tx) => {
+    return inHousehold(this.prisma, member, async (tx, member) => {
       const item = await this.findEditable(tx, member, id);
       await tx.item.delete({ where: { id: item.id } });
     });

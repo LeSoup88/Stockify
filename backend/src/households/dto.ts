@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { Length, Matches } from 'class-validator';
+import { IsUUID, Length, Matches } from 'class-validator';
 import { Trim } from '../common/transform.js';
 
 /** Tanpa karakter yang mirip: 0, O, 1, I. */
@@ -9,6 +9,11 @@ export class HouseholdNameDto {
   @Trim()
   @Length(1, 50, { message: 'Nama household harus 1–50 karakter.' })
   name: string;
+}
+
+export class TransferOwnerDto {
+  @IsUUID(undefined, { message: 'Pilih anggota yang menjadi owner.' })
+  userId: string;
 }
 
 export class JoinDto {

@@ -38,13 +38,36 @@ export const pendingOf = (householdId: string, userId: string) =>
     OR: [{ fromUserId: userId }, { toUserId: userId }],
   }) satisfies Prisma.SettlementWhereInput;
 
-/** Masih ada saldo yang belum nol atau pengajuan menunggu. */
-export async function hasOpenBalance(
+/** Urusan uang yang belum selesai. null = semuanya sudah selesai. */
+export type OpenMatter = 'balance' | 'pending' | null;
+
+export async function openMatter(
   db: Prisma.TransactionClient,
   householdId: string,
   userId: string,
-) {
+): Promise<OpenMatter> {
   const balances = await balancesOf(db, householdId, userId);
-  if ([...balances.values()].some((balance) => balance !== 0)) return true;
-  return (await db.settlement.count({ where: pendingOf(householdId, userId) })) > 0;
+  if ([...balances.values()].some((balance) => balance !== 0)) return 'balance';
+  return (await db.settlement.count({ where: pendingOf(householdId, userId) })) > 0 ? 'pending' : null;
+}
+
+/** Sama, untuk seluruh household termasuk antar mantan anggota (B21, query dari ERD). */
+export async function openHouseholdMatter(
+  db: Prisma.TransactionClient,
+  householdId: string,
+): Promise<OpenMatter> {
+  const open = await db.$queryRaw<unknown[]>`
+    SELECT 1 FROM (
+        SELECT s.user_id AS d, p.payer_id AS c, s.amount
+        FROM purchase_shares s JOIN purchases p ON p.id = s.purchase_id
+        WHERE p.household_id = ${householdId}::uuid AND s.user_id <> p.payer_id
+      UNION ALL
+        SELECT from_user_id, to_user_id, -amount
+        FROM settlements WHERE household_id = ${householdId}::uuid AND status = 'confirmed'
+    ) debts
+    GROUP BY LEAST(d, c), GREATEST(d, c)
+    HAVING SUM(CASE WHEN d < c THEN amount ELSE -amount END) <> 0
+    LIMIT 1`;
+  if (open.length > 0) return 'balance';
+  return (await db.settlement.count({ where: { householdId, status: 'pending' } })) > 0 ? 'pending' : null;
 }

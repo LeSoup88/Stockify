@@ -1,9 +1,14 @@
 import { randomInt } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { isUUID } from 'class-validator';
+import { openHouseholdMatter, openMatter, type OpenMatter } from '../balances/open-balances.js';
 import { TEMPLATE_ITEMS } from '../catalog/catalog.js';
 import { AppError } from '../common/app-error.js';
+import { assertOwner } from '../common/household.guard.js';
+import { inHousehold } from '../common/household-lock.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { hitRateLimit } from '../common/rate-limit.js';
+import type { HouseholdMember, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { INVITE_ALPHABET } from './dto.js';
 
@@ -17,6 +22,16 @@ const alreadyInHousehold = () =>
 
 const invalidCode = () =>
   new AppError(404, 'INVALID_INVITE_CODE', 'Kode undangan salah atau sudah diganti.');
+
+/** Urusan uang harus selesai dulu (B8, B21). */
+function assertSettled(matter: OpenMatter, whose: string) {
+  if (matter === 'balance') {
+    throw new AppError(409, 'BALANCE_NOT_ZERO', `Masih ada saldo ${whose} yang belum lunas.`);
+  }
+  if (matter === 'pending') {
+    throw new AppError(409, 'PENDING_SETTLEMENT_EXISTS', `Masih ada pengajuan pelunasan ${whose} yang menunggu.`);
+  }
+}
 
 @Injectable()
 export class HouseholdsService {
@@ -122,15 +137,92 @@ export class HouseholdsService {
     return this.get(found.id);
   }
 
-  async rename(householdId: string, name: string) {
-    await this.prisma.household.update({ where: { id: householdId }, data: { name } });
-    return this.get(householdId);
+  /** Aksi owner di dalam antrean. Perannya diperiksa lagi, karena bisa berpindah selama menunggu. */
+  private asOwner<T>(member: HouseholdMember, work: (tx: Prisma.TransactionClient) => Promise<T>) {
+    return inHousehold(this.prisma, member, (tx, current) => {
+      assertOwner(current);
+      return work(tx);
+    });
   }
 
-  async resetInviteCode(householdId: string) {
+  async rename(member: HouseholdMember, name: string) {
+    const { householdId: id } = member;
+    await this.asOwner(member, (tx) => tx.household.update({ where: { id }, data: { name } }));
+    return this.get(id);
+  }
+
+  async resetInviteCode(member: HouseholdMember) {
     const { inviteCode } = await this.withNewCode((inviteCode) =>
-      this.prisma.household.update({ where: { id: householdId }, data: { inviteCode } }),
+      this.asOwner(member, (tx) =>
+        tx.household.update({ where: { id: member.householdId }, data: { inviteCode } }),
+      ),
     );
     return { inviteCode };
+  }
+
+  /** Semua isinya ikut terhapus lewat CASCADE (ERD). */
+  private async destroy(tx: Prisma.TransactionClient, householdId: string) {
+    assertSettled(await openHouseholdMatter(tx, householdId), 'di household ini');
+    await tx.household.delete({ where: { id: householdId } });
+  }
+
+  remove(member: HouseholdMember) {
+    return this.asOwner(member, (tx) => this.destroy(tx, member.householdId));
+  }
+
+  /** B9 dan B23: keanggotaan tetap tercatat, barang pribadi dihapus, klaim dilepas. */
+  private async deactivate(tx: Prisma.TransactionClient, { id, householdId, userId }: HouseholdMember) {
+    await tx.householdMember.update({ where: { id }, data: { leftAt: new Date() } });
+    await tx.item.deleteMany({ where: { householdId, ownerUserId: userId } });
+    await tx.shoppingListEntry.updateMany({
+      where: { householdId, claimedBy: userId },
+      data: { claimedBy: null },
+    });
+  }
+
+  /** B8 dan B10. */
+  leave(member: HouseholdMember) {
+    return inHousehold(this.prisma, member, async (tx, current) => {
+      const { householdId, userId, role } = current;
+      const members = await tx.householdMember.count({ where: { householdId, leftAt: null } });
+      if (members === 1) return this.destroy(tx, householdId);
+      if (role === 'owner') {
+        throw new AppError(409, 'OWNER_MUST_TRANSFER', 'Serahkan peran owner ke anggota lain dulu.');
+      }
+      assertSettled(await openMatter(tx, householdId, userId), 'milikmu');
+      await this.deactivate(tx, current);
+    });
+  }
+
+  /** Anggota aktif selain owner. */
+  private async findOther(tx: Prisma.TransactionClient, householdId: string, userId: string) {
+    const other = isUUID(userId)
+      ? await tx.householdMember.findFirst({ where: { householdId, userId, role: 'member', leftAt: null } })
+      : null;
+    if (!other) throw new AppError(404, 'MEMBER_NOT_FOUND', 'Orang ini sudah bukan anggota household.');
+    return other;
+  }
+
+  /** Boleh walaupun saldonya belum nol (B8). Kode undangan ikut diganti (B24). */
+  async removeMember(member: HouseholdMember, userId: string) {
+    if (userId === member.userId) {
+      throw new AppError(409, 'CANNOT_REMOVE_SELF', 'Kamu tidak bisa mengeluarkan dirimu sendiri.');
+    }
+    const { householdId } = member;
+    await this.withNewCode((inviteCode) =>
+      this.asOwner(member, async (tx) => {
+        await this.deactivate(tx, await this.findOther(tx, householdId, userId));
+        await tx.household.update({ where: { id: householdId }, data: { inviteCode } });
+      }),
+    );
+  }
+
+  transferOwner(member: HouseholdMember, userId: string) {
+    return this.asOwner(member, async (tx) => {
+      const next = await this.findOther(tx, member.householdId, userId);
+      // Owner lama diturunkan dulu: index hanya menerima satu owner aktif.
+      await tx.householdMember.update({ where: { id: member.id }, data: { role: 'member' } });
+      await tx.householdMember.update({ where: { id: next.id }, data: { role: 'owner' } });
+    });
   }
 }

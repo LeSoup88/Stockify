@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { AppError } from '../common/app-error.js';
-import { householdNotFound } from '../common/household.guard.js';
 import { inHousehold } from '../common/household-lock.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import { validationError } from '../common/validation.js';
@@ -92,14 +91,8 @@ function deleteError(purchase: PurchaseRow, userId: string, members: HouseholdMe
 export class PurchasesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Anggota aktif menurut transaksi ini. Guard memeriksa sebelum antrean, jadi pengguna bisa saja
-   * sudah keluar atau berganti peran selama menunggu.
-   */
-  private async activeMembers(tx: Prisma.TransactionClient, { householdId, userId }: HouseholdMember) {
-    const members = await tx.householdMember.findMany({ where: { householdId, leftAt: null } });
-    if (!members.some((m) => m.userId === userId)) throw householdNotFound();
-    return members;
+  private activeMembers(db: Prisma.TransactionClient, { householdId }: HouseholdMember) {
+    return db.householdMember.findMany({ where: { householdId, leftAt: null } });
   }
 
   async list(member: HouseholdMember, page = 1) {
@@ -147,7 +140,7 @@ export class PurchasesService {
   }
 
   remove(member: HouseholdMember, id: string) {
-    return inHousehold(this.prisma, member.householdId, async (tx) => {
+    return inHousehold(this.prisma, member, async (tx, member) => {
       const members = await this.activeMembers(tx, member);
       const purchase = await this.find(tx, member, id);
       const error = deleteError(purchase, member.userId, members);
@@ -161,7 +154,7 @@ export class PurchasesService {
 
   async create(member: HouseholdMember, dto: CreatePurchaseDto) {
     try {
-      const purchase = await inHousehold(this.prisma, member.householdId, (tx) =>
+      const purchase = await inHousehold(this.prisma, member, (tx, member) =>
         this.save(tx, member, dto),
       );
       return purchaseView(purchase, member.userId);

@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { isUUID } from 'class-validator';
 import { balancesOf } from '../balances/open-balances.js';
 import { AppError } from '../common/app-error.js';
-import { householdNotFound } from '../common/household.guard.js';
 import { inHousehold } from '../common/household-lock.js';
 import { isUniqueViolation } from '../common/prisma-errors.js';
 import type { HouseholdMember, Prisma, Settlement } from '../generated/prisma/client.js';
@@ -36,15 +35,6 @@ type NewSettlement = { id: string; fromUserId: string; toUserId: string; amount:
 export class SettlementsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Guard memeriksa sebelum antrean, jadi diperiksa ulang di dalam transaksi.
-   * shortcut: hanya anggota aktif; tahap 5 melonggarkan ini menjadi Aktif+ (B22).
-   */
-  private async assertMember(tx: Prisma.TransactionClient, { householdId, userId }: HouseholdMember) {
-    const active = await tx.householdMember.count({ where: { householdId, userId, leftAt: null } });
-    if (active === 0) throw householdNotFound();
-  }
-
   /** Pengajuan (`pending`) atau catat penerimaan (`confirmed`). ID dari aplikasi, seperti pembelian. */
   private async save(
     member: HouseholdMember,
@@ -53,8 +43,7 @@ export class SettlementsService {
   ) {
     const { householdId, userId } = member;
     try {
-      const saved = await inHousehold(this.prisma, householdId, async (tx) => {
-        await this.assertMember(tx, member);
+      const saved = await inHousehold(this.prisma, member, async (tx) => {
         // Diperiksa paling awal: kiriman ulang tetap berhasil walaupun saldonya sudah berubah.
         const existing = await tx.settlement.findUnique({ where: { id } });
         if (existing) {
@@ -116,8 +105,7 @@ export class SettlementsService {
 
   /** Konfirmasi (`reason` null) atau tolak. Diterima walaupun utangnya sudah mengecil (API.md). */
   respond(member: HouseholdMember, id: string, reason: string | null) {
-    return inHousehold(this.prisma, member.householdId, async (tx) => {
-      await this.assertMember(tx, member);
+    return inHousehold(this.prisma, member, async (tx) => {
       const settlement = await this.find(tx, member, id);
       if (settlement.toUserId !== member.userId) {
         throw new AppError(403, 'FORBIDDEN', 'Hanya penerima yang bisa menanggapi pengajuan ini.');
@@ -137,8 +125,7 @@ export class SettlementsService {
 
   /** Pengajuan yang dibatalkan dihapus (ERD). */
   cancel(member: HouseholdMember, id: string) {
-    return inHousehold(this.prisma, member.householdId, async (tx) => {
-      await this.assertMember(tx, member);
+    return inHousehold(this.prisma, member, async (tx) => {
       const settlement = await this.find(tx, member, id);
       if (settlement.fromUserId !== member.userId) {
         throw new AppError(403, 'FORBIDDEN', 'Hanya pembayar yang bisa membatalkan pengajuan ini.');

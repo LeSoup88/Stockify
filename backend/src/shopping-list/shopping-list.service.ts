@@ -56,7 +56,7 @@ export class ShoppingListService {
     if ((itemId === undefined) === (name === undefined)) {
       throw validationError({ name: 'Pilih barang atau ketik nama, salah satu saja.' });
     }
-    return inHousehold(this.prisma, member.householdId, async (tx) => {
+    return inHousehold(this.prisma, member, async (tx, member) => {
       if (itemId) {
         const item = await tx.item.findFirst({
           where: { id: itemId, ...visibleItems(member) },
@@ -79,9 +79,9 @@ export class ShoppingListService {
   private withEntry<T>(
     member: HouseholdMember,
     id: string,
-    work: (tx: Prisma.TransactionClient, entry: Entry) => Promise<T>,
+    work: (tx: Prisma.TransactionClient, entry: Entry, member: HouseholdMember) => Promise<T>,
   ) {
-    return inHousehold(this.prisma, member.householdId, async (tx) => {
+    return inHousehold(this.prisma, member, async (tx, member) => {
       const entry = isUUID(id)
         ? await tx.shoppingListEntry.findFirst({
             where: { id, ...visibleEntries(member) },
@@ -89,12 +89,12 @@ export class ShoppingListService {
           })
         : null;
       if (!entry) throw new AppError(404, 'ENTRY_NOT_FOUND', 'Entri ini sudah tidak ada di daftar.');
-      return work(tx, entry);
+      return work(tx, entry, member);
     });
   }
 
   remove(member: HouseholdMember, id: string) {
-    return this.withEntry(member, id, async (tx, entry) => {
+    return this.withEntry(member, id, async (tx, entry, member) => {
       if (!canDelete(entry, member)) {
         throw new AppError(403, 'FORBIDDEN', 'Hanya yang menambahkan atau owner yang bisa menghapus ini.');
       }
@@ -118,7 +118,7 @@ export class ShoppingListService {
 
   /** Mengklaim ulang klaim sendiri tidak dianggap salah, supaya aman jika terkirim dua kali. */
   claim(member: HouseholdMember, id: string) {
-    return this.withEntry(member, id, async (tx, entry) => {
+    return this.withEntry(member, id, async (tx, entry, member) => {
       const claimedBy = claimerOf(entry);
       if (claimedBy && claimedBy.userId !== member.userId) {
         throw new AppError(409, 'ALREADY_CLAIMED', `${claimedBy.name} sudah akan membeli ini.`, {
@@ -130,7 +130,7 @@ export class ShoppingListService {
   }
 
   unclaim(member: HouseholdMember, id: string) {
-    return this.withEntry(member, id, async (tx, entry) => {
+    return this.withEntry(member, id, async (tx, entry, member) => {
       if (entry.claimedBy && entry.claimedBy !== member.userId) {
         throw new AppError(403, 'FORBIDDEN', 'Hanya pengklaimnya yang bisa melepas klaim.');
       }
