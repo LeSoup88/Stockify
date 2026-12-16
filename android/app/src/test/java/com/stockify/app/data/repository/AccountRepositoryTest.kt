@@ -1,6 +1,6 @@
 package com.stockify.app.data.repository
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.stockify.app.data.local.MemoryDataStore
 import com.stockify.app.data.local.SessionStore
 import com.stockify.app.data.remote.ApiException
 import com.stockify.app.data.remote.StockifyApi
@@ -15,9 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 private val NO_API = Proxy.newProxyInstance(StockifyApi::class.java.classLoader, arrayOf(StockifyApi::class.java)) { _, _, _ ->
     error("Tidak dipakai di tes ini")
@@ -35,13 +33,10 @@ private fun me(active: String?, vararg old: String, user: String = "citra") = ap
 )
 
 class AccountRepositoryTest {
-    @get:Rule
-    val folder = TemporaryFolder()
-
     private val api = FakeApi(me("A"))
     private val repository = AccountRepository(
         api,
-        SessionStore(PreferenceDataStoreFactory.create { folder.root.resolve("sesi.preferences_pb") }),
+        SessionStore(MemoryDataStore()),
         Channel(Channel.CONFLATED),
     )
 
