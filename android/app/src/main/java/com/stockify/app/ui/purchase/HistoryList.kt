@@ -44,7 +44,13 @@ fun HistoryList(
         if (history == null) return@TabScreen
         Summary(history.monthSummary)
         if (history.purchases.isEmpty()) {
-            EmptyState(R.drawable.ic_receipt_text, "Belum ada pembelian.", actionText = "Catat pembelian", onAction = onPurchase)
+            EmptyState(
+                R.drawable.empty_history,
+                "Belum ada pembelian.",
+                illustrated = true,
+                actionText = "Catat pembelian",
+                onAction = onPurchase,
+            )
         }
         val today = LocalDate.now()
         for ((day, purchases) in history.purchases.byDay()) {

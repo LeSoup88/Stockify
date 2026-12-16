@@ -1,6 +1,7 @@
 package com.stockify.app.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -26,12 +28,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.stockify.app.R
 import com.stockify.app.ui.theme.StockifyColors
@@ -135,26 +139,26 @@ fun WarningBox(
     }
 }
 
-/** Pengganti ilustrasi (DESIGN bagian 6): kartu biru muda berisi beberapa ikon besar. */
+/** Gambar hiasan. Dibatasi 22% tinggi layar supaya form Login tetap utuh di HP kecil. */
 @Composable
-fun Illustration(@DrawableRes vararg icons: Int) {
+fun DecorativeImage(@DrawableRes image: Int, maxHeight: Dp, modifier: Modifier = Modifier) {
+    val screenHeight = LocalWindowInfo.current.containerDpSize.height
+    Image(
+        painterResource(image),
+        contentDescription = null,
+        modifier.fillMaxWidth().height(minOf(maxHeight, screenHeight * 0.22f)),
+    )
+}
+
+/** Kartu biru muda berisi ilustrasi 2:1, di layar sebelum punya household. */
+@Composable
+fun Illustration(@DrawableRes image: Int) {
     Surface(
-        Modifier.fillMaxWidth().heightIn(min = 140.dp),
+        Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.secondaryContainer,
     ) {
-        Box(Modifier.padding(32.dp), contentAlignment = Alignment.Center) {
-            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                for (icon in icons) {
-                    Icon(
-                        painterResource(icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
+        DecorativeImage(image, maxHeight = 168.dp)
     }
 }
 

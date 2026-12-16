@@ -28,7 +28,7 @@ import com.stockify.app.ui.components.StockifyTextField
 fun LoginScreen(sessionExpired: Boolean, onRegister: () -> Unit) {
     val viewModel = appViewModel { LoginViewModel(it.accountRepository) }
     ScreenColumn(bottom = { SwitchLink("Belum punya akun?", "Daftar", onRegister) }) {
-        Illustration(R.drawable.ic_house, R.drawable.ic_box, R.drawable.ic_shopping_cart)
+        Illustration(R.drawable.illustration_login)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Logo()
             Text("Stockify", style = MaterialTheme.typography.headlineMedium)

@@ -109,8 +109,9 @@ fun BalanceScreen(
         Text("Per anggota", style = MaterialTheme.typography.titleMedium)
         if (oldHousehold == null && balances.people.all { it.balance == 0L }) {
             EmptyState(
-                R.drawable.ic_wallet,
+                R.drawable.empty_balance,
                 "Semua sudah lunas. Saldo muncul setelah ada pembelian yang dipatungkan.",
+                illustrated = true,
                 actionText = "Catat pembelian",
                 onAction = onPurchase,
             )

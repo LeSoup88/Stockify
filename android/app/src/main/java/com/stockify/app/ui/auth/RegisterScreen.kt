@@ -21,7 +21,7 @@ import com.stockify.app.ui.components.StockifyTextField
 fun RegisterScreen(onBack: () -> Unit) {
     val viewModel = appViewModel { RegisterViewModel(it.accountRepository) }
     ScreenColumn(onBack = onBack, bottom = { SwitchLink("Sudah punya akun?", "Masuk", onBack) }) {
-        Illustration(R.drawable.ic_house_plus, R.drawable.ic_box)
+        Illustration(R.drawable.illustration_register)
         Text("Buat akun baru", style = MaterialTheme.typography.headlineMedium)
         Text(
             "Catat stok, belanja, dan patungan bareng teman serumah.",

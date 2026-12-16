@@ -64,7 +64,7 @@ fun StartScreen(
             InfoBox("Kamu sudah tidak menjadi anggota $it. Kamu dikeluarkan oleh owner, atau household-nya dihapus.")
         }
         OutstandingCards(me?.outstandingHouseholds.orEmpty(), onOpenOld)
-        Illustration(R.drawable.ic_house, R.drawable.ic_house_plus)
+        Illustration(R.drawable.illustration_start)
         Text(
             "Household adalah tempat barang, daftar belanja, dan patungan disimpan. " +
                 "Buat baru, atau gabung dengan kode dari teman serumah.",

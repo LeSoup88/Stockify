@@ -153,8 +153,9 @@ private fun ShoppingList(
     ) {
         if (entries.orEmpty().isEmpty()) {
             EmptyState(
-                R.drawable.ic_shopping_cart,
+                R.drawable.empty_shopping,
                 "Tidak ada yang perlu dibeli. Barang yang hampir habis muncul di sini secara otomatis.",
+                illustrated = true,
                 actionText = "Tambah ke daftar",
                 onAction = { focus.requestFocus() },
             )

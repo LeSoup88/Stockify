@@ -42,7 +42,7 @@ fun JoinHouseholdScreen(onBack: () -> Unit, onDone: () -> Unit) {
         onBack = onBack,
         bottom = { PrimaryButton("Gabung", viewModel::join, enabled = !viewModel.busy) },
     ) {
-        Illustration(R.drawable.ic_key_round, R.drawable.ic_house)
+        Illustration(R.drawable.illustration_join)
         viewModel.error?.let { InfoBox(it, isError = true) }
         StockifyCard {
             Text("Kode undangan", style = MaterialTheme.typography.bodyLarge)
