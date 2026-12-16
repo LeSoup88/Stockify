@@ -166,7 +166,7 @@ fun Logo() {
         contentAlignment = Alignment.Center,
     ) {
         Icon(
-            painterResource(R.drawable.ic_box),
+            painterResource(R.drawable.ic_logo),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimary,
         )

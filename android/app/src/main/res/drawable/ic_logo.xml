@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo Stockify, dari assets/images/logo.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:pathData="M18 26.300 48 9 78 26.300 48 43.600 29 32.600V44.900L48 55.900 78 38.600V69.700L48 87 18 69.700V60.300L48 77.600 67 66.600V54.300L48 65.300 18 48Z"
+        android:fillColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round" />
+</vector>

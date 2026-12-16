@@ -19,4 +19,4 @@ Letakkan file **asli** gambar di folder ini. Saat coding, gambar disalin ke `and
 
 | File | Sumber / lisensi |
 |---|---|
-| – | Belum ada |
+| `logo.svg` | Dibuat untuk Stockify. Versi aplikasinya `res/drawable/ic_logo.xml` |
