@@ -28,6 +28,7 @@ import com.stockify.app.ui.shopping.ShoppingScreen
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -106,11 +107,12 @@ private fun NavHostController.openTab(tab: Tab) =
     }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(onReady: () -> Unit) {
     val container = (LocalContext.current.applicationContext as StockifyApp).container
     val session by container.accountRepository.session
         .collectAsStateWithLifecycle<Session?>(initialValue = null)
     val current = session ?: return // DataStore belum terbaca, hanya sesaat.
+    SideEffect(onReady)
 
     val navController = rememberNavController()
     val loggedIn = current.token != null

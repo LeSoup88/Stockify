@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#2563EB</color>
+    <!-- Sama dengan latar di Color.kt, dipakai splash sebelum Compose tampil. -->
+    <color name="window_background">#F2F1F1</color>
 </resources>
