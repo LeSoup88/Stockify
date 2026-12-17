@@ -26,4 +26,5 @@ Letakkan file **asli** gambar di folder ini. Saat coding, gambar disalin ke `and
 | File | Sumber / lisensi |
 |---|---|
 | `logo.svg` | Dibuat untuk Stockify. Versi aplikasinya `res/drawable/ic_logo.xml` |
+| `logo_biru.png`, `logo_putih.png`, `logo_nama.png` | Dibuat untuk Stockify, untuk README dan laporan. Tidak dipakai aplikasi. Latarnya tidak transparan |
 | `illustration_*.svg`, `empty_*.svg`, `state_*.svg` | Dibuat untuk Stockify. Versi aplikasinya bernama sama di `res/drawable` |
